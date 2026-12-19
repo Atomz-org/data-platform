@@ -16,7 +16,13 @@ Same conventions as `bot_findings.py`, deliberately — one board, one idiom:
     observed → tracked → resolved;
   * the ProjectV2 board is optional: GITHUB_TOKEN files and closes issues, and
     only the board step needs PROJECTS_TOKEN (project scope). Without it the
-    issues still land on the repository's issue list.
+    issues still land on the repository's issue list;
+  * every run writes a snapshot to the Actions job summary — one row per
+    (loop, project) and what was done about it — and says so outright when
+    nothing was observed. That is loop-engineering's thin-loop pattern
+    (vendor/loop-engineering/patterns/thin-loop.md): whoever opens the run
+    learns the state without opening an issue, and an empty run cannot pass
+    for a clean one.
 
 Labels: `loop-observation` (tracking) + `loop:<name>` per loop.
 
@@ -179,14 +185,15 @@ def ensure_labels(loops: set[str]) -> None:
         GH(["gh", "label", "create", f"loop:{loop}", "--repo", bf.REPO, "--color", "0E8A16", "--force"], check=False)
 
 
-def upsert(e: dict, index: dict[str, dict], board) -> None:
+def upsert(e: dict, index: dict[str, dict], board) -> tuple[str, int]:
+    """File, update or leave alone. Returns what was done and to which issue."""
     fp = fingerprint(e)
     title, body = render(e)
     have = index.get(fp)
     if have and have["state"] == "OPEN":
         if f"hash:{content_hash(e)}" in (have.get("body") or ""):
             print(f"  unchanged  #{have['number']}  {fp}")
-            return
+            return "unchanged", have["number"]
         GH(
             ["gh", "issue", "edit", str(have["number"]), "--repo", bf.REPO, "--title", title, "--body", body],
             check=False,
@@ -205,7 +212,7 @@ def upsert(e: dict, index: dict[str, dict], board) -> None:
             check=False,
         )
         print(f"  updated    #{have['number']}  {fp}")
-        return
+        return "updated", have["number"]
     out = GH(
         [
             "gh",
@@ -227,12 +234,14 @@ def upsert(e: dict, index: dict[str, dict], board) -> None:
     number = int(out.rstrip("/").rsplit("/", 1)[-1]) if out.strip() else 0
     print(f"  filed      #{number or '?'}  {fp}")
     add_to_board(board, number)
+    return "filed", number
 
 
-def close_clean(e: dict, index: dict[str, dict]) -> None:
+def close_clean(e: dict, index: dict[str, dict]) -> tuple[str, int]:
+    """Close the open issue a clean run answers. ("clean", 0) when none was open."""
     have = index.get(fingerprint(e))
     if not have or have["state"] != "OPEN":
-        return
+        return "clean", 0
     GH(
         [
             "gh",
@@ -250,6 +259,42 @@ def close_clean(e: dict, index: dict[str, dict]) -> None:
     )
     GH(["gh", "issue", "close", str(have["number"]), "--repo", bf.REPO, "--reason", "completed"], check=False)
     print(f"  closed     #{have['number']}  {fingerprint(e)}")
+    return "closed", have["number"]
+
+
+# --------------------------------------------------------------- summary ----
+# loop-engineering's thin-loop pattern: the job summary *is* a loop's state for
+# whoever opens the run. Issues are where an observation is tracked, but a
+# person checking last night's run should not have to open a dozen of them to
+# learn that nothing changed — or that nothing ran at all, which is the failure
+# the pattern names first: an empty snapshot that reads like a clean one.
+def summary(outcomes: list[tuple[dict, str, int]]) -> str:
+    """One row per (loop, project): what the run saw and what it did about it."""
+    if not outcomes:
+        return (
+            "### Loop observations\n\n**Nothing observed.** No ledger rows, so no "
+            "loop ran or every row was skipped. That is not the same as clean — "
+            "check the `Build graphs and run every loop` step.\n"
+        )
+    counts: dict[str, int] = {}
+    for _, action, _ in outcomes:
+        counts[action] = counts.get(action, 0) + 1
+    order = ("filed", "updated", "unchanged", "closed", "clean")
+    head = " · ".join(f"{counts[a]} {a}" for a in order if a in counts)
+    lines = ["### Loop observations", "", head, "", "| loop | project | findings | issue |", "|---|---|---|---|"]
+    for e, action, number in outcomes:
+        n = len(e.get("findings") or [])
+        ref = f"{action} #{number}" if number else action
+        lines.append(f"| `{e['loop']}` | `{e.get('group', '?')}/{e['project']}` | {n} | {ref} |")
+    return "\n".join(lines) + "\n"
+
+
+def write_summary(text: str) -> None:
+    """Append to the Actions job summary. Outside Actions there is none to write."""
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with pathlib.Path(path).open("a", encoding="utf-8") as fh:
+            fh.write(text)
 
 
 # ----------------------------------------------------------------- board ----
@@ -328,6 +373,8 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit("GITHUB_REPOSITORY is not set")
     obs = latest_observations()
     if not obs:
+        if not dry:
+            write_summary(summary([]))
         return
     with_findings = [e for e in obs if e.get("findings") or e.get("proposals")]
     clean = [e for e in obs if not e.get("findings") and not e.get("proposals")]
@@ -338,10 +385,10 @@ def main(argv: list[str] | None = None) -> None:
     ensure_labels({e["loop"] for e in with_findings})
     index = tracked()
     board = ensure_board()
-    for e in with_findings:
-        upsert(e, index, board)
-    for e in clean:
-        close_clean(e, index)
+    outcomes = [(e, *upsert(e, index, board)) for e in with_findings]
+    outcomes += [(e, *close_clean(e, index)) for e in clean]
+    if not dry:
+        write_summary(summary(outcomes))
 
 
 if __name__ == "__main__":

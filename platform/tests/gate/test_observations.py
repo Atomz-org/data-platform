@@ -136,9 +136,75 @@ def test_proposals_appear_in_the_issue_body(lo) -> None:
     assert "proposal `abc` **proposed** https://github.com/org/repo/pull/5" in body
 
 
-def test_dry_run_needs_no_repo_and_calls_no_gh(lo, monkeypatch, capsys) -> None:
+def test_dry_run_needs_no_repo_and_calls_no_gh(lo, monkeypatch, capsys, tmp_path) -> None:
     monkeypatch.setattr(lo, "ROOT", Path("/nowhere/that/exists"))
+    summary_file = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary_file))
     lo.bf.REPO = ""
     lo.main(["--dry-run"])  # empty ledger -> prints and returns
     out = capsys.readouterr().out
     assert "no loop-ledger.json" in out
+    assert not summary_file.exists()  # a dry run plans; it reports nowhere
+
+
+# ------------------------------------------------- job summary (thin-loop) --
+def test_each_outcome_is_returned_for_the_summary(lo) -> None:
+    filed = _row("pii-audit", "p", ["a finding"])
+    lo.GH = FakeGH()
+    assert lo.upsert(filed, lo.tracked(), board=None) == ("filed", 41)
+
+    body = lo.render(filed)[1]
+    lo.GH = FakeGH([{"number": 7, "state": "OPEN", "title": "t", "body": body}])
+    assert lo.upsert(filed, lo.tracked(), board=None) == ("unchanged", 7)
+    assert lo.upsert(_row("pii-audit", "p", ["moved"]), lo.tracked(), board=None) == ("updated", 7)
+    assert lo.close_clean(_row("pii-audit", "p", []), lo.tracked()) == ("closed", 7)
+
+    lo.GH = FakeGH()  # nothing open: clean, and no issue touched
+    assert lo.close_clean(_row("pii-audit", "p", []), lo.tracked()) == ("clean", 0)
+
+
+def test_summary_has_one_row_per_observation_and_a_tally(lo) -> None:
+    text = lo.summary(
+        [
+            (_row("pii-audit", "p", ["x", "y"]), "filed", 41),
+            (_row("vendor-drift", "q", ["z"], group="h"), "unchanged", 7),
+            (_row("metric-gap-harvester", "p", []), "clean", 0),
+        ]
+    )
+    assert "1 filed · 1 unchanged · 1 clean" in text
+    assert "| `pii-audit` | `g/p` | 2 | filed #41 |" in text
+    assert "| `vendor-drift` | `h/q` | 1 | unchanged #7 |" in text
+    assert "| `metric-gap-harvester` | `g/p` | 0 | clean |" in text
+
+
+def test_empty_run_says_nothing_was_observed_rather_than_clean(lo, monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(lo, "ROOT", tmp_path)  # no ledger in it
+    summary_file = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary_file))
+    lo.GH = FakeGH()
+    lo.main([])
+    assert "Nothing observed" in summary_file.read_text(encoding="utf-8")
+
+
+def test_real_run_appends_the_snapshot_to_the_job_summary(lo, monkeypatch, tmp_path) -> None:
+    (tmp_path / "loop-ledger.json").write_text(
+        json.dumps(
+            [
+                _row("pii-audit", "p", ["PII reaches a mart"]),
+                _row("vendor-drift", "p", []),
+            ]
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(lo, "ROOT", tmp_path)
+    summary_file = tmp_path / "summary.md"
+    summary_file.write_text("earlier step\n", encoding="utf-8")
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary_file))
+    gh = FakeGH()
+    monkeypatch.setattr(lo, "GH", gh)
+    lo.main([])
+    text = summary_file.read_text(encoding="utf-8")
+    assert text.startswith("earlier step\n")  # appended, never truncated
+    assert "| `pii-audit` | `g/p` | 1 | filed #41 |" in text
+    assert "| `vendor-drift` | `g/p` | 0 | clean |" in text
+    assert len(gh.of("issue", "create")) == 1
