@@ -19,8 +19,12 @@
       "Read(**/secrets.toml)",
       "Read(**/.dlt/secrets.toml)",
       "Read(**/credentials/**)",
-      "Edit(vendor/**)",
-      "Write(vendor/**)"
+      "Edit(/vendor/**)",
+      "Write(/vendor/**)",
+      "Edit(/.tmp/*/vendor/**)",
+      "Write(/.tmp/*/vendor/**)",
+      "Edit(/.claude/worktrees/*/vendor/**)",
+      "Write(/.claude/worktrees/*/vendor/**)"
     ],
     "ask": [
       "Bash(git push:*)",
