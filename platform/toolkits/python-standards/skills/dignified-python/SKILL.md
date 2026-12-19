@@ -2,7 +2,7 @@
 name: dignified-python
 description: Production Python conventions for this repo.
 ---
-<!-- Adapted from dagster-io/skills dignified-python (vendor/dagster-skills, Apache-2.0) — see registry.yaml. -->
+<!-- Adapted from dagster-io/skills dignified-python (vendor/dagster-skills, Apache-2.0), last reviewed upstream at a077461. Upstream has since deleted the skill, so this copy is maintained here — see registry.yaml. -->
 # Python standards
 
 - Target 3.11–3.12. Contemporary typing: `list[str]`, `str | None`, `Protocol`,
