@@ -24,7 +24,7 @@ def lo(monkeypatch: pytest.MonkeyPatch):
     mod = importlib.import_module("loop_observations")
     importlib.reload(mod)
     mod.bf.REPO = "org/repo"
-    mod.bf.PROJECT_TOKEN = ""          # board off; issues still tracked
+    mod.bf.PROJECT_TOKEN = ""  # board off; issues still tracked
     return mod
 
 
@@ -44,23 +44,34 @@ class FakeGH:
         return ""
 
     def of(self, *verb: str) -> list[list[str]]:
-        return [c for c in self.calls if tuple(c[1:1 + len(verb)]) == verb]
+        return [c for c in self.calls if tuple(c[1 : 1 + len(verb)]) == verb]
 
 
-def _row(loop: str, project: str, findings: list[str], group: str = "g",
-         run_id: str = "r1", **extra) -> dict:
-    return {"loop": loop, "group": group, "project": project, "run_id": run_id,
-            "started_at": "2026-08-23T10:00:00+00:00", "outcome": "ok" if findings
-            else "noop", "findings": findings, "level": "L1"} | extra
+def _row(loop: str, project: str, findings: list[str], group: str = "g", run_id: str = "r1", **extra) -> dict:
+    return {
+        "loop": loop,
+        "group": group,
+        "project": project,
+        "run_id": run_id,
+        "started_at": "2026-08-23T10:00:00+00:00",
+        "outcome": "ok" if findings else "noop",
+        "findings": findings,
+        "level": "L1",
+    } | extra
 
 
 def test_latest_row_per_loop_project_wins_and_onboard_is_skipped(lo, tmp_path) -> None:
-    (tmp_path / "loop-ledger.json").write_text(json.dumps([
-        _row("pii-audit", "p", ["old finding"], run_id="r1"),
-        _row("pii-audit", "p", [], run_id="r2"),
-        _row("onboard-import", "p", ["ladder noise"]),
-        _row("vendor-drift", "p", ["x moved"], outcome="circuit_open"),
-    ]), encoding="utf-8")
+    (tmp_path / "loop-ledger.json").write_text(
+        json.dumps(
+            [
+                _row("pii-audit", "p", ["old finding"], run_id="r1"),
+                _row("pii-audit", "p", [], run_id="r2"),
+                _row("onboard-import", "p", ["ladder noise"]),
+                _row("vendor-drift", "p", ["x moved"], outcome="circuit_open"),
+            ]
+        ),
+        encoding="utf-8",
+    )
     obs = lo.latest_observations(tmp_path)
     assert [(e["loop"], e["run_id"]) for e in obs] == [("pii-audit", "r2")]
 
@@ -68,8 +79,7 @@ def test_latest_row_per_loop_project_wins_and_onboard_is_skipped(lo, tmp_path) -
 def test_new_observation_files_one_labelled_issue(lo) -> None:
     gh = FakeGH()
     lo.GH = gh
-    e = _row("pii-audit", "p", ["PII column `dim_x.email` reaches a mart"],
-             suppressed=["known one"])
+    e = _row("pii-audit", "p", ["PII column `dim_x.email` reaches a mart"], suppressed=["known one"])
     lo.ensure_labels({e["loop"]})
     lo.upsert(e, lo.tracked(), board=None)
     create = gh.of("issue", "create")[0]
@@ -94,8 +104,7 @@ def test_changed_observation_edits_in_place_with_a_comment(lo) -> None:
     _, old_body = lo.render(old)
     gh = FakeGH([{"number": 7, "state": "OPEN", "title": "t", "body": old_body}])
     lo.GH = gh
-    lo.upsert(_row("pii-audit", "p", ["new finding"], run_id="r2"),
-              lo.tracked(), board=None)
+    lo.upsert(_row("pii-audit", "p", ["new finding"], run_id="r2"), lo.tracked(), board=None)
     assert not gh.of("issue", "create")
     edit = gh.of("issue", "edit")[0]
     assert edit[3] == "7" and "new finding" in edit[edit.index("--body") + 1]
@@ -117,9 +126,12 @@ def test_clean_run_closes_the_open_issue_with_a_citation(lo) -> None:
 
 
 def test_proposals_appear_in_the_issue_body(lo) -> None:
-    e = _row("test-failure-triage", "p", ["[HIGH] root_cause=model_logic: fix it"],
-             proposals=[{"proposal_id": "abc", "status": "proposed",
-                         "pr_url": "https://github.com/org/repo/pull/5"}])
+    e = _row(
+        "test-failure-triage",
+        "p",
+        ["[HIGH] root_cause=model_logic: fix it"],
+        proposals=[{"proposal_id": "abc", "status": "proposed", "pr_url": "https://github.com/org/repo/pull/5"}],
+    )
     _, body = lo.render(e)
     assert "proposal `abc` **proposed** https://github.com/org/repo/pull/5" in body
 
@@ -127,6 +139,6 @@ def test_proposals_appear_in_the_issue_body(lo) -> None:
 def test_dry_run_needs_no_repo_and_calls_no_gh(lo, monkeypatch, capsys) -> None:
     monkeypatch.setattr(lo, "ROOT", Path("/nowhere/that/exists"))
     lo.bf.REPO = ""
-    lo.main(["--dry-run"])                 # empty ledger -> prints and returns
+    lo.main(["--dry-run"])  # empty ledger -> prints and returns
     out = capsys.readouterr().out
     assert "no loop-ledger.json" in out
