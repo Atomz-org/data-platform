@@ -456,7 +456,13 @@ def path_matches(rule: Rule, path: Path) -> bool:
     elif pat.startswith("~/"):
         absolute = str(Path.home() / pat[2:])
     else:
-        absolute = os.path.normpath(str(rule.base / pat))
+        # A single leading slash anchors at the settings source, never the
+        # filesystem root — Claude Code's reading (`Edit(/src/**)` is
+        # `<primary working directory>/src/**` in project settings; `//` is
+        # absolute). Joined as-is, `rule.base / "/vendor/**"` discards the base
+        # and becomes `/vendor/**`, which matches nothing in a repository, so
+        # every harness this hook answers for would lose the rule silently.
+        absolute = os.path.normpath(str(rule.base / pat.removeprefix("/")))
         if pat.endswith(("/**", "**")):
             absolute = absolute.rstrip("*").rstrip("/") + "/**"
     return bool(_glob_re(absolute).match(target))

@@ -48,7 +48,7 @@ it found two policies claiming enforcement that does not exist.
 ```mermaid
 flowchart TB
     subgraph P["Prevention — before the action"]
-        H["Harness permissions — .claude/settings.json<br/>7 deny · 4 ask · 13 allow"]
+        H["Harness permissions — .claude/settings.json<br/>11 deny · 4 ask · 13 allow"]
         G["Path gate — gate.yaml + gate.capabilities.yaml<br/>41 denied · 12 excepted · maxFiles 12"]
         O["Ontology policy layer — policy.yaml<br/>26 policies, overlays may only tighten"]
     end
@@ -75,15 +75,26 @@ flowchart TB
 `.claude/settings.json` declares what the agent harness will even offer. Three
 verdicts, and everything unlisted falls through to the operator's default.
 
-**Denied outright (7).** `Read(./.env)`, `Read(./.env.*)`,
+**Denied outright (11).** `Read(./.env)`, `Read(./.env.*)`,
 `Read(**/secrets.toml)`, `Read(**/.dlt/secrets.toml)`,
-`Read(**/credentials/**)`, `Edit(vendor/**)`, `Write(vendor/**)`.
+`Read(**/credentials/**)`, and `Edit`/`Write` of `/vendor/**`,
+`/.tmp/*/vendor/**` and `/.claude/worktrees/*/vendor/**`.
 
 Two intentions are visible. The five `Read` rules keep secrets out of the
 context window at all — a secret never read cannot be echoed into a log, a
-commit message or a model provider's request body. The two `vendor/**` rules
+commit message or a model provider's request body. The six `vendor` rules
 encode the repo's standing rule that *bumping a pin is a human decision, never
-an agent's*.
+an agent's*: the pinned submodules are read-only in the checkout and in every
+worktree's copy of them.
+
+They are anchored on purpose. Claude Code reads a deny pattern with no leading
+slash as a gitignore pattern, so the earlier `Edit(vendor/**)` matched a
+`vendor/` directory at any depth — including `platform/src/pf/vendor/`, which
+holds the provenance registry, and so made the record of what we took from
+each upstream uneditable from every agent session. A single leading slash
+anchors at the settings source (`//` is the filesystem root);
+`pf.agenthook.path_matches` reads it the same way for the harnesses that do not
+apply `.claude/settings.json` themselves.
 
 **Held for a human (4).** `git push`, `gh pr create`, `gh pr merge`,
 `git submodule update`. These are the outward-facing actions — the ones that

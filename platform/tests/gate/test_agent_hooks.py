@@ -153,7 +153,7 @@ def test_every_harness_gets_the_same_verdict(
 
 
 def test_settings_permissions_reach_the_harnesses_that_do_not_read_them(repo: Path) -> None:
-    """`Edit(vendor/**)` is in `.claude/settings.json`. Claude applies it
+    """`Edit(/vendor/**)` is in `.claude/settings.json`. Claude applies it
     itself; for everyone else the core does, from the same file."""
     for h in sorted(SAMPLES):
         if h == "claude":
@@ -290,7 +290,29 @@ def test_claude_is_left_to_its_own_permission_lists(repo: Path) -> None:
     vendor = SAMPLES["claude"]("edit", repo, "vendor/ecc/x.py")
     assert not denied(run("claude", "pre", json.dumps(vendor)))
     other = agenthook.pre(Call("any-other", WRITE, (str(repo / "vendor/ecc/x.py"),), cwd=repo), repo)
-    assert other.decision == "deny" and "Edit(vendor/**)" in other.message
+    assert other.decision == "deny" and "Edit(/vendor/**)" in other.message
+
+
+@pytest.mark.parametrize(
+    "path,blocked",
+    [
+        ("vendor/ecc/x.py", True),
+        ("vendor/recce/core/recce/cli.py", True),
+        (".tmp/wt/vendor/ecc/x.py", True),  # a worktree's own submodule checkout
+        (".claude/worktrees/wt/vendor/ecc/x.py", True),
+        ("platform/src/pf/vendor/registry.yaml", False),  # the provenance registry is ours
+        (".tmp/wt/platform/src/pf/vendor/registry.yaml", False),
+        ("platform/src/pf/vendor/model.py", False),
+    ],
+)
+def test_the_vendor_rule_covers_the_submodules_and_only_them(repo: Path, path: str, blocked: bool) -> None:
+    """The committed rule, read the way Claude Code reads it: anchored at the
+    repository, so the pinned submodules are read-only — in the checkout and in
+    every worktree — and the registry that records what we took from them is
+    not. Unanchored, `vendor/**` matched any `vendor/` directory at any depth
+    and made `platform/src/pf/vendor/` uneditable from every agent session."""
+    v = agenthook.pre(Call("any-other", WRITE, (str(repo / path),), cwd=repo), repo)
+    assert (v.decision == "deny") is blocked, f"{path}: {v.decision} {v.message}"
 
 
 def test_an_ask_rule_is_never_a_silent_allow(repo: Path) -> None:
@@ -339,6 +361,13 @@ def test_one_bad_file_blocks_the_whole_call(repo: Path) -> None:
         ("**/credentials/**", "/r/x/credentials/key.json", True),
         ("vendor/**", "/r/vendor/ecc/a/b.py", True),
         ("vendor/**", "/r/platform/vendor.py", False),
+        # One leading slash anchors at the settings source; only `//` is absolute.
+        ("/vendor/**", "/r/vendor/ecc/a/b.py", True),
+        ("/vendor/**", "/r/platform/src/pf/vendor/registry.yaml", False),
+        ("/vendor/**", "/vendor/ecc/a/b.py", False),
+        ("/.tmp/*/vendor/**", "/r/.tmp/wt/vendor/ecc/x.py", True),
+        ("/.tmp/*/vendor/**", "/r/.tmp/wt/platform/src/pf/vendor/registry.yaml", False),
+        ("//etc/hosts", "/etc/hosts", True),
         ("../*/src/**", "/r/groups/acme/projects/acme-us/src/x.py", True),
     ],
 )
