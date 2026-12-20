@@ -23,30 +23,45 @@ import duckdb
 
 NODE_KINDS = (
     # physical / analytical
-    "Source", "Table", "Column", "Model", "Metric", "Dimension",
-    "Test", "Exposure", "Project",
+    "Source",
+    "Table",
+    "Column",
+    "Model",
+    "Metric",
+    "Dimension",
+    "Test",
+    "Exposure",
+    "Project",
     # semantic (ontology + topology)
-    "Concept", "Property", "Relation",
+    "Concept",
+    "Property",
+    "Relation",
     # governance (OpenTopology: intent -> constraint -> artifact -> evidence)
-    "Policy", "Evidence",
+    "Policy",
+    "Evidence",
     # a recorded decision (decisions/ADR-*.md): intent a human wrote down, so a
     # change can be checked against it rather than rediscovering it in review
     "Decision",
 )
 EDGE_KINDS = (
     # lineage — always upstream -> downstream
-    "feeds", "measures", "grouped_by", "tested_by", "has_column", "contains",
+    "feeds",
+    "measures",
+    "grouped_by",
+    "tested_by",
+    "has_column",
+    "contains",
     # semantics
-    "instantiates",   # Table/Model -> Concept
-    "has_property",   # Concept -> Property
-    "domain_of",      # Concept -> Relation   (relation starts here)
-    "range_of",       # Relation -> Concept   (relation ends here)
-    "realises",       # Column -> Relation    (the physical FK behind a relation)
-    "links_to",       # Column -> Concept     (declared target of a foreign key)
+    "instantiates",  # Table/Model -> Concept
+    "has_property",  # Concept -> Property
+    "domain_of",  # Concept -> Relation   (relation starts here)
+    "range_of",  # Relation -> Concept   (relation ends here)
+    "realises",  # Column -> Relation    (the physical FK behind a relation)
+    "links_to",  # Column -> Concept     (declared target of a foreign key)
     # governance
-    "governs",        # Policy -> anything it constrains
-    "evidenced_by",   # Policy -> Evidence
-    "decides",        # Decision -> the node it governs (a model, metric, column, ...)
+    "governs",  # Policy -> anything it constrains
+    "evidenced_by",  # Policy -> Evidence
+    "decides",  # Decision -> the node it governs (a model, metric, column, ...)
 )
 
 SCHEMA = """
@@ -139,8 +154,7 @@ class Graph:
     def nodes(self, kind: str | None = None) -> list[Node]:
         if kind:
             rows = self.con.execute(
-                "SELECT id, kind, name, layer, label, props FROM kg_nodes "
-                "WHERE kind = ? ORDER BY name", [kind]
+                "SELECT id, kind, name, layer, label, props FROM kg_nodes WHERE kind = ? ORDER BY name", [kind]
             ).fetchall()
         else:
             rows = self.con.execute(
@@ -153,21 +167,15 @@ class Graph:
         return [Edge(src=r[0], dst=r[1], kind=r[2], props=json.loads(r[3] or "{}")) for r in rows]
 
     def out_edges(self, node_id: str) -> list[Edge]:
-        rows = self.con.execute(
-            "SELECT src, dst, kind, props FROM kg_edges WHERE src = ?", [node_id]
-        ).fetchall()
+        rows = self.con.execute("SELECT src, dst, kind, props FROM kg_edges WHERE src = ?", [node_id]).fetchall()
         return [Edge(src=r[0], dst=r[1], kind=r[2], props=json.loads(r[3] or "{}")) for r in rows]
 
     def in_edges(self, node_id: str) -> list[Edge]:
-        rows = self.con.execute(
-            "SELECT src, dst, kind, props FROM kg_edges WHERE dst = ?", [node_id]
-        ).fetchall()
+        rows = self.con.execute("SELECT src, dst, kind, props FROM kg_edges WHERE dst = ?", [node_id]).fetchall()
         return [Edge(src=r[0], dst=r[1], kind=r[2], props=json.loads(r[3] or "{}")) for r in rows]
 
     def counts(self) -> dict[str, int]:
-        rows = self.con.execute(
-            "SELECT kind, count(*) FROM kg_nodes GROUP BY kind ORDER BY 1"
-        ).fetchall()
+        rows = self.con.execute("SELECT kind, count(*) FROM kg_nodes GROUP BY kind ORDER BY 1").fetchall()
         return {r[0]: r[1] for r in rows}
 
     def close(self) -> None:
@@ -196,16 +204,18 @@ class Export:
     def __init__(self, payload: dict[str, Any]) -> None:
         self._nodes = {
             str(n["id"]): Node(
-                id=str(n["id"]), kind=str(n.get("kind") or ""), name=str(n.get("name") or ""),
-                layer=str(n.get("layer") or ""), label=str(n.get("label") or ""),
+                id=str(n["id"]),
+                kind=str(n.get("kind") or ""),
+                name=str(n.get("name") or ""),
+                layer=str(n.get("layer") or ""),
+                label=str(n.get("label") or ""),
                 props=dict(n.get("props") or {}),
             )
             for n in payload.get("nodes") or []
             if isinstance(n, dict) and n.get("id")
         }
         self._edges = [
-            Edge(src=str(e["src"]), dst=str(e["dst"]), kind=str(e.get("kind") or ""),
-                 props=dict(e.get("props") or {}))
+            Edge(src=str(e["src"]), dst=str(e["dst"]), kind=str(e.get("kind") or ""), props=dict(e.get("props") or {}))
             for e in payload.get("edges") or []
             if isinstance(e, dict) and e.get("src") and e.get("dst")
         ]
@@ -253,8 +263,12 @@ def open_export(path: str | Path) -> Iterator[Export]:
 
 def _row_to_node(row: tuple) -> Node:
     return Node(
-        id=row[0], kind=row[1], name=row[2], layer=row[3] or "",
-        label=row[4] or "", props=json.loads(row[5] or "{}"),
+        id=row[0],
+        kind=row[1],
+        name=row[2],
+        layer=row[3] or "",
+        label=row[4] or "",
+        props=json.loads(row[5] or "{}"),
     )
 
 
