@@ -46,7 +46,7 @@ from pf.aidf.schemas import (
     validate_payload,
 )
 from pf.aidf.validators import Finding, PiiScrubber, SqlAstValidator, Verdict
-from pf.provenance import decision, execution, head, intent, is_approved, new_action_id
+from pf.provenance import actions, decision, execution, head, intent, is_approved, new_action_id
 
 __all__ = ["ActionGatePolicyViolation", "BudgetExceeded", "GovernanceEngine", "Outcome"]
 
@@ -143,7 +143,16 @@ class GovernanceEngine:
         catalog_columns: set[str] | None = None,
         write: bool = True,
         approved_action_id: str = "",
+        agent: str = "",
     ) -> Outcome:
+        """One payload through budget, breaker, gate, contract, validators, ledger, write.
+
+        `agent` names the agent submitting, when one is: the CLI from
+        `detect_agent()`, the MCP tool always. An agent's role is its own claim,
+        so an elevated role it names is held like any other, and an agent's
+        `catalog_columns` is refused — its payload is checked against the
+        repository catalogue, not a list it supplied. Empty means an operator.
+        """
         if contract not in CONTRACTS:
             raise ValueError(f"unknown contract {contract!r}; one of {sorted(CONTRACTS)}")
         self.breaker.note_iteration()
@@ -173,9 +182,16 @@ class GovernanceEngine:
                                  findings=[Finding("breaker", "circuit_open", why)])
 
         # 3. gate
-        gd = self.gate.authorize(target, role)
-        if gd.verdict == "hold" and approved_action_id and is_approved(self.root, approved_action_id):
-            gd = GateDecision("allow", "human_oversight", f"approved as {approved_action_id[:12]}", gd.path)
+        gd = self.gate.authorize(target, role, asserted=bool(agent))
+        consumed = ""
+        if gd.verdict == "hold" and approved_action_id:
+            gap = self._approval_gap(approved_action_id, gd.path, role, contract, payload_sha)
+            if gap:
+                gd = GateDecision("hold", gd.rule, f"{gd.message}; approval {approved_action_id[:12]} "
+                                  f"does not release it: {gap}", gd.path)
+            else:
+                consumed = approved_action_id
+                gd = GateDecision("allow", "human_oversight", f"approved as {approved_action_id[:12]}", gd.path)
         if gd.verdict == "deny":
             return self._blocked(GovernanceStatus.REJECT, role, gd.path, contract, summary, payload_sha,
                                  rule=gd.rule, message=gd.message,
@@ -204,6 +220,11 @@ class GovernanceEngine:
         verdicts.append(schema_v)
 
         # 5. validators — only over a payload that has a shape
+        if agent and catalog_columns is not None:
+            findings.append(Finding("catalog", "override_refused",
+                                    f"a catalogue supplied by {agent} is not used; the payload is checked "
+                                    "against the repository catalogue", severity="warn"))
+            catalog_columns = None
         if model is not None:
             verdicts.extend(self._run_validators(model, raw or {}, catalog_columns))
             findings.extend(f for v in verdicts[1:] for f in v.findings)
@@ -221,7 +242,9 @@ class GovernanceEngine:
         aid = new_action_id()
         intent(self.root, tool=TOOL_METRIC, target=gd.path, summary=summary, group=self.group,
                project=self.project, action_id=aid,
-               payload={"role": role, "contract": contract, "payload_sha256": payload_sha})
+               payload={"role": role, "contract": contract, "payload_sha256": payload_sha,
+                        **({"approved_action_id": consumed} if consumed else {}),
+                        **({"agent": agent} if agent else {})})
         decision(self.root, aid, verdict="allow", rule=gd.rule, message=gd.message, tool=TOOL_METRIC,
                  target=gd.path, group=self.group, project=self.project,
                  payload={"validators": [v.validator for v in verdicts],
@@ -301,6 +324,36 @@ class GovernanceEngine:
                 out.append(Verdict(name, [Finding(name, "unknown_validator",
                                                   f"aidf.yaml names validator `{name}`, which does not exist")]))
         return out
+
+    # -- human oversight ------------------------------------------------------------
+    def _approval_gap(self, approved_id: str, path: str, role: str, contract: str, payload_sha: str) -> str:
+        """Why an approval does not release this write; empty when it does.
+
+        A person approves one held action: this target, this payload, this
+        role, under this contract. An approval checked only for existence let
+        one approved id release any elevated write, of any payload, any number
+        of times.
+        """
+        if not is_approved(self.root, approved_id):
+            return "no person has approved it"
+        chain = actions(self.root)
+        held = chain.get(approved_id, {})
+        it, dec = held.get("intent"), held.get("decision")
+        if it is None or dec is None:
+            return "the chain holds no action with that id"
+        if dec.payload.get("verdict") != "hold" or it.tool != TOOL_METRIC:
+            return "it was not a metric write held for approval"
+        if it.target != path:
+            return f"it approved `{it.target}`, not `{path}`"
+        if it.payload.get("payload_sha256") != payload_sha:
+            return "it approved a different payload"
+        if it.payload.get("role") != role or it.payload.get("contract") != contract:
+            return "it approved a different role or contract"
+        for stages in chain.values():
+            rec = stages.get("intent")
+            if rec is not None and rec.payload.get("approved_action_id") == approved_id:
+                return f"it already released action {rec.action_id[:12]}"
+        return ""
 
     # -- the rejected branches ---------------------------------------------------
     def _blocked(self, status: GovernanceStatus, role: str, target: str, contract: str, summary: str,

@@ -93,7 +93,14 @@ class ActionGate:
         return str(self.project_rel / target_rel)
 
     # -- the decision ------------------------------------------------------
-    def authorize(self, target: str, role: str) -> GateDecision:
+    def authorize(self, target: str, role: str, *, asserted: bool = False) -> GateDecision:
+        """May `role` write `target`? `asserted`: the role is the caller's own claim.
+
+        An agent names its role itself, so an elevated role it claims proves
+        nothing about who is asking. With `asserted`, an elevated path is held
+        for a person whatever the role, and only an approval bound to the held
+        action releases it (`GovernanceEngine._approval_gap`).
+        """
         rel = self.normalise(target)
         if rel is None:
             return GateDecision("deny", "aidf:path_traversal", "target must be a relative path inside the project",
@@ -119,9 +126,12 @@ class ActionGate:
                                 f"role `{role}` may not write `{rel}` (allowed: {roles[role]})", repo_path)
 
         elevated = [g for g in self.config.elevated_paths if fnmatch(rel, g)]
-        if elevated and role not in self.config.elevated_roles:
+        if elevated and (asserted or role not in self.config.elevated_roles):
+            claimed = asserted and role in self.config.elevated_roles
             return GateDecision("hold", "human_oversight",
-                                f"`{rel}` matches elevated path {elevated[0]}; a person approves this write",
+                                f"`{rel}` matches elevated path {elevated[0]}; a person approves this write"
+                                + (f" (`{role}` is elevated, but an agent's claim of it is not a person's)"
+                                   if claimed else ""),
                                 repo_path)
 
         if pr.verdict == "warn":

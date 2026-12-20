@@ -223,25 +223,53 @@ class SqlAstValidator:
         return {c.alias_or_name.lower() for c in stmt.find_all(exp.CTE)}
 
     def _aliases(self, stmt: exp.Expression) -> set[str]:
-        out = {a.alias.lower() for a in stmt.find_all(exp.Alias) if a.alias}
-        for t in stmt.find_all(exp.Table):
-            if t.alias:
-                out.add(t.alias.lower())
+        """Select-list aliases: the column names a query defines for itself."""
+        return {a.alias.lower() for a in stmt.find_all(exp.Alias) if a.alias}
+
+    def _derived_sources(self, stmt: exp.Expression) -> set[str]:
+        """Qualifiers that name the query's own output — a subquery or a CTE — not a table."""
+        out = self._ctes(stmt)
         for sub in stmt.find_all(exp.Subquery):
             if sub.alias:
                 out.add(sub.alias.lower())
         return out
 
     def _columns(self, stmt: exp.Expression) -> set[str]:
+        """Column names the SQL reads from its tables, without the ones it defines.
+
+        A name is dropped only when it refers to an alias *from outside that
+        alias's own expression*. Dropping every name that matched any alias hid
+        the column inside the alias that defines it — `SUM(customer_ltv) AS
+        customer_ltv` read nothing, so a hallucinated `customer_ltv` passed the
+        catalogue check — and a table alias (`FROM t AS status`) hid a real
+        `status` column. A table alias qualifies a column; it never is one.
+        """
         aliases = self._aliases(stmt)
+        derived = self._derived_sources(stmt)
         cols: set[str] = set()
         for c in stmt.find_all(exp.Column):
             if isinstance(c.this, exp.Star):
                 continue
             n = c.name.lower()
-            if n and n not in aliases:
-                cols.add(n)
+            if not n:
+                continue
+            if n in aliases:
+                qualifier = (c.table or "").lower()
+                if (not qualifier or qualifier in derived) and n not in self._own_aliases(c):
+                    continue  # a reference to a name the query defined elsewhere
+            cols.add(n)
         return cols
+
+    @staticmethod
+    def _own_aliases(node: exp.Expression) -> set[str]:
+        """The aliases whose expression contains `node`: the names it is defining."""
+        out: set[str] = set()
+        p = node.parent
+        while p is not None:
+            if isinstance(p, exp.Alias) and p.alias:
+                out.add(p.alias.lower())
+            p = p.parent
+        return out
 
     def _check_catalog(self, stmt: exp.Expression, v: Verdict, path: str) -> None:
         cols = self._columns(stmt)

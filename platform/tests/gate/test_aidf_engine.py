@@ -206,6 +206,82 @@ def test_elevated_role_is_not_held(repo: Path) -> None:
     assert out.status is GovernanceStatus.PASS
 
 
+def _held(repo: Path) -> tuple[GovernanceEngine, str]:
+    _overlay(repo, {"runtime": {"elevated": {"paths": ["governance/metrics/fct_orders/**"],
+                                             "roles": ["lead_risk_officer"]}}})
+    eng = _engine(repo)
+    held = eng.evaluate(PAYLOAD, role=ROLE, catalog_columns=COLS)
+    assert held.status is GovernanceStatus.ESCALATED
+    approve(repo, held.action_id, note="reviewed")
+    return eng, held.action_id
+
+
+def test_an_approval_releases_only_the_payload_a_person_saw(repo: Path) -> None:
+    """#627: an approved id checked only for existence released any elevated write."""
+    eng, aid = _held(repo)
+    other = {**PAYLOAD, "sql_definition": "SELECT SUM(amount) AS gross_revenue FROM fct_orders"}
+    out = eng.evaluate(other, role=ROLE, catalog_columns=COLS, approved_action_id=aid)
+    assert out.status is GovernanceStatus.ESCALATED and not out.written
+    assert "different payload" in out.message
+
+
+def test_an_approval_releases_only_the_target_a_person_saw(repo: Path) -> None:
+    eng, aid = _held(repo)
+    out = eng.evaluate(PAYLOAD, role=ROLE, catalog_columns=COLS, approved_action_id=aid,
+                       target="governance/metrics/fct_orders/other.json")
+    assert out.status is GovernanceStatus.ESCALATED and "not `" in out.message
+
+
+def test_an_approval_releases_one_write_once(repo: Path) -> None:
+    eng, aid = _held(repo)
+    first = eng.evaluate(PAYLOAD, role=ROLE, catalog_columns=COLS, approved_action_id=aid)
+    assert first.status is GovernanceStatus.PASS
+    assert actions(repo)[first.action_id]["intent"].payload["approved_action_id"] == aid
+    again = eng.evaluate(PAYLOAD, role=ROLE, catalog_columns=COLS, approved_action_id=aid)
+    assert again.status is GovernanceStatus.ESCALATED and "already released" in again.message
+
+
+def test_an_unapproved_or_unheld_id_releases_nothing(repo: Path) -> None:
+    _overlay(repo, {"runtime": {"elevated": {"paths": ["governance/metrics/fct_orders/**"],
+                                             "roles": ["lead_risk_officer"]}}})
+    eng = _engine(repo)
+    held = eng.evaluate(PAYLOAD, role=ROLE, catalog_columns=COLS)
+    out = eng.evaluate(PAYLOAD, role=ROLE, catalog_columns=COLS, approved_action_id=held.action_id)
+    assert out.status is GovernanceStatus.ESCALATED and "no person has approved" in out.message
+    approve(repo, "f" * 32, note="an id that names no held action")
+    out = eng.evaluate(PAYLOAD, role=ROLE, catalog_columns=COLS, approved_action_id="f" * 32)
+    assert out.status is GovernanceStatus.ESCALATED and "no action with that id" in out.message
+
+
+def test_an_agent_claiming_an_elevated_role_is_still_held(repo: Path) -> None:
+    """#628: the role is the caller's own claim, so naming an elevated one skipped oversight."""
+    _overlay(repo, {"runtime": {"elevated": {"paths": ["governance/metrics/**"], "roles": ["lead_risk_officer"]},
+                                "roles": {"lead_risk_officer": {"targets": ["governance/metrics/**"]}}}})
+    out = _engine(repo).evaluate(PAYLOAD, role="lead_risk_officer", catalog_columns=COLS, agent="claude-code")
+    assert out.status is GovernanceStatus.ESCALATED and not out.written
+    assert "an agent's claim of it is not a person's" in out.message
+
+
+def test_an_agents_own_catalogue_is_not_the_catalogue(repo: Path) -> None:
+    """#628: `--columns` let an agent supply the very list its SQL is checked against."""
+    invented = {**PAYLOAD, "sql_definition": "SELECT SUM(customer_ltv) AS gross_revenue FROM fct_orders",
+                "dependent_columns": ["customer_ltv"]}
+    kg = repo / "groups" / "g" / "projects" / "p" / "kg"
+    kg.mkdir()
+    cols = [{"id": f"column:fct_orders.{c}", "kind": "Column", "name": f"fct_orders.{c}"} for c in sorted(COLS)]
+    (kg / "graph.json").write_text(json.dumps({
+        "nodes": [{"id": "model:fct_orders", "kind": "Model", "name": "fct_orders"}, *cols],
+        "edges": [{"src": "model:fct_orders", "dst": c["id"], "kind": "has_column"} for c in cols],
+    }))
+    out = _engine(repo).evaluate(invented, role=ROLE, catalog_columns={"customer_ltv"}, agent="claude-code",
+                                 write=False)
+    assert any(f.code == "override_refused" for f in out.findings)
+    assert out.status is GovernanceStatus.REJECT, "checked against the repository's catalogue, not the agent's"
+    assert any(f.code == "hallucinated_column" for f in out.findings)
+    operator = _engine(repo).evaluate(invented, role=ROLE, catalog_columns={"customer_ltv"}, write=False)
+    assert operator.status is GovernanceStatus.PASS, "an operator's override still stands"
+
+
 # ---------------------------------------------------------------- breaker --
 
 def test_breaker_trips_after_consecutive_rejections(repo: Path) -> None:
