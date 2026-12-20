@@ -629,9 +629,17 @@ def _blast_radius(rel: str, proj, root: Path, nodes_for) -> str:
         return f"⚠ {rel} is impact-gated; it is outside any project, so no graph applies."
     group, project, pdir = proj
     if not nodes:
+        if Path(rel).suffix == ".sql" and "models" in Path(rel).parts:
+            return (
+                f"⚠ {name} is impact-gated but resolved to no graph node. If it is a new model, run "
+                f"`pf kg build {group} {project}` then `pf impact {group} {project} model:{Path(rel).stem}`."
+            )
+        # A macro, a schema file, a page, a policy: impact-gated, but no single
+        # graph node stands for it, so no blast radius can be computed here.
         return (
-            f"⚠ {name} is impact-gated but resolved to no graph node. If it is a new model, run "
-            f"`pf kg build {group} {project}` then `pf impact {group} {project} model:{Path(rel).stem}`."
+            f"⚠ {name} is impact-gated, and no graph node stands for it, so no blast radius was "
+            f"computed.\n  Before you finish, run `pf impact {group} {project} model:<name>` on "
+            f"the models it affects, or `pf check`."
         )
     gp = pdir / "kg" / "graph.duckdb"
     if not gp.exists():

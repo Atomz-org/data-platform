@@ -28,23 +28,15 @@ from pf.loops.gate import check_path, load_policy
 
 POLICY = load_policy(REPO_ROOT)
 
-#: `impact_required` entries that `autoMergeAllowlist` currently outranks, so
-#: the blast-radius warning never fires for them. `check_path` consults the
-#: allowlist before `impact_required`, and the allowlist carries a blanket
-#: `**/*.sql`, so every dbt model in the repo resolves to `allow` — which is
-#: also the branch `platform/hooks/pre_tool_use.py` needs in order to print the
-#: blast radius at all.
+#: `impact_required` entries that some earlier rule outranks, so the
+#: blast-radius warning never fires for them. Empty, and meant to stay so.
 #:
-#: Frozen deliberately rather than fixed here: whether the allowlist should
-#: stop covering `**/*.sql`, or `impact_required` should be consulted first, is
-#: a policy decision and not a test's to make. What the freeze buys is that a
-#: *new* impact rule cannot silently join this list.
-KNOWN_UNREACHABLE_IMPACT_RULES = frozenset(
-    {
-        "**/transform/models/**/*.sql",
-        "**/transform/macros/**/*.sql",
-    }
-)
+#: It held the two dbt rules — models and macros — while `check_path` consulted
+#: `autoMergeAllowlist` (which carries a blanket `**/*.sql`) before
+#: `impact_required` (I-0001). The order is reversed now, so both bite; the
+#: freeze stays so that a *new* dead impact rule has to be declared here, with
+#: a reason, rather than join silently.
+KNOWN_UNREACHABLE_IMPACT_RULES: frozenset[str] = frozenset()
 
 
 def _path_matching(pattern: str) -> str:

@@ -125,8 +125,8 @@ path would produce confident, wrong verdicts".
 | 1 | `denylist_except` | allow | checked first, and only against `denylist` |
 | 2 | `denylist` | **deny** | "generated artefact or secret — never edited by hand" |
 | 3 | `platform_denylist` | **deny** | *only when `in_project=True`* |
-| 4 | `autoMergeAllowlist` | allow | |
-| 5 | `impact_required` | warn | "run impact analysis before changing this" |
+| 4 | `impact_required` | warn | "run impact analysis before changing this" |
+| 5 | `autoMergeAllowlist` | allow | |
 | 6 | — | allow | rule `default` |
 
 Then one extra `deny` if the change touches more than `maxFiles: 12` paths —
@@ -552,24 +552,17 @@ interactive confirm, with a `--by` steward for the audit trail) and
 Verified against `main` while writing this document. Ordered by consequence.
 Each was checked in the code or reproduced, not inferred from documentation.
 
-### F1 — The impact-analysis warning cannot fire for dbt model SQL
+### F1 — The impact-analysis warning could not fire for dbt model SQL (fixed)
 
-`autoMergeAllowlist` is evaluated at step 4 and `impact_required` at step 5, so
-an allowlisted path never reaches the warning. `**/*.sql` is on the allowlist.
-Reproduced:
+`autoMergeAllowlist` was evaluated before `impact_required`, and `**/*.sql` is on
+the allowlist, so changing a **model's SQL** — the highest-blast-radius edit in a
+data platform — was allowed silently while changing its `schema.yml` warned.
+Both dbt rules were dead (`I-0001`).
 
-```
-allow  allowlist:**/*.sql                  …/transform/models/marts/fct_orders.sql
-warn   impact_required:**/transform/models/**/*.yml   …/transform/models/marts/schema.yml
-```
-
-So changing a **model's SQL** — the highest-blast-radius edit in a data platform
-— is allowed silently, while changing its `schema.yml` warns. Two of the nine
-`impact_required` patterns are unreachable. The suite already hints at this: the
-test for the warn path has to construct a synthetic `gate.yaml` to exercise it.
-
-*Fix:* move `impact_required` above `autoMergeAllowlist`, or narrow the
-allowlist's `**/*.sql` to exclude `**/transform/models/**`.
+*Fixed:* `check_path` now consults `impact_required` first (step 4 above), and an
+inner `/**/` in a pattern matches zero directories, so a macro directly in
+`macros/` is claimed too. `test_gate_rule_reachability.py` keeps
+`KNOWN_UNREACHABLE_IMPACT_RULES` empty.
 
 ### F2 — The blocking provenance check does not run in CI
 
@@ -707,7 +700,8 @@ philosophy, an unknown severity should be a load error.
   variable. Binding an action to a person needs a signature, which the code
   names as the natural extension once actors have keys.
 - **A wrong-but-permitted action.** The gate judges paths and counts, not
-  whether a change is correct — and per F1, not dbt model SQL at all.
+  whether a change is correct. For dbt SQL it asks for a blast radius and
+  refuses a breaking one at commit; it does not read the SQL.
 - **The un-anchored window.** Everything since the last anchor rests on local
   integrity only.
 - **A compromised TSA** — which is precisely why a second, trustless anchor

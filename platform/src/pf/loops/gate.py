@@ -338,10 +338,15 @@ def _match(path: str, patterns: list[str]) -> str | None:
     for pat in patterns or []:
         # fnmatch does not treat ** specially; compare against both the full path
         # and the bare filename so "**/x" and "x" both behave as expected.
+        #
+        # An inner `/**/` also matches zero directories, as in every globstar.
+        # Without that, `**/transform/macros/**/*.sql` claimed only macros in a
+        # subdirectory, and 22 of this repo's 26 sit directly in `macros/`.
         if (
             fnmatch.fnmatch(p, pat)
             or fnmatch.fnmatch(p, pat.replace("**/", ""))
             or fnmatch.fnmatch(Path(p).name, pat.replace("**/", ""))
+            or ("/**/" in pat and fnmatch.fnmatch(p, pat.replace("/**/", "/")))
         ):
             return pat
     return None
@@ -372,13 +377,18 @@ def check_path(path: str, root: Path, in_project: bool = False) -> GateResult:
                 "shared platform infra; changing it from a project session affects every other company",
             )
 
-    hit = _match(path, policy.get("autoMergeAllowlist", []))
-    if hit:
-        return GateResult("allow", f"allowlist:{hit}", path, "")
-
+    # `impact_required` before the allowlist, never after. The allowlist carries
+    # a blanket `**/*.sql`, so consulted first it answered `allow` for every dbt
+    # model and macro, and the blast radius this rule demands was never printed
+    # by the hook or computed by the commit gate (I-0001). A warning still lets
+    # the edit through, so an allowlisted path loses nothing by warning first.
     hit = _match(path, policy.get("impact_required", []))
     if hit:
         return GateResult("warn", f"impact_required:{hit}", path, "run impact analysis before changing this")
+
+    hit = _match(path, policy.get("autoMergeAllowlist", []))
+    if hit:
+        return GateResult("allow", f"allowlist:{hit}", path, "")
 
     return GateResult("allow", "default", path, "")
 

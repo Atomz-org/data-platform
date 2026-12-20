@@ -437,3 +437,19 @@ def test_the_neutral_vocabulary_is_closed() -> None:
     known = {EDIT, WRITE, BASH, READ}
     for h, table in harness_adapters.TOOLS.items():
         assert set(table.values()) <= known, h
+
+
+# ------------------------------------------------- a model edit is told its cost --
+def test_a_model_edit_is_told_its_blast_radius_or_that_none_was_checked(repo: Path) -> None:
+    """The hook reaches its impact branch for dbt SQL — the branch I-0001 made dead.
+
+    While `autoMergeAllowlist`'s `**/*.sql` outranked `impact_required`, an
+    agent's edit to a model came back `allow` with an empty message: no blast
+    radius, and no word that none was computed. Either is now said, for a model
+    and for a macro sitting directly in `macros/`.
+    """
+    proj = repo / "groups" / "acme" / "projects" / "acme-eu"
+    for rel in ("transform/models/marts/fct_revenue.sql", "transform/macros/cents_to_dollars.sql"):
+        v = agenthook.pre(Call("any-other", EDIT, paths=(str(proj / rel),), cwd=proj), repo)
+        assert v.decision == "allow", rel
+        assert "impact-gated" in v.message or "BLAST RADIUS" in v.message.upper(), (rel, v.message)

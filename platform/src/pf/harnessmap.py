@@ -907,7 +907,7 @@ def _project_gaps(p: Project, power_tools: bool) -> list[str]:
         gaps.append(
             "**Impact-gated on paper, allowed in practice:** "
             + ", ".join(f"`{x}`" for x in paper)
-            + ". `autoMergeAllowlist` is matched before `impact_required`, so the hook allows the edit "
+            + ". An `autoMergeAllowlist` entry outranks `impact_required` here, so the hook allows the edit "
             "and prints no blast radius, and the commit gate runs no impact analysis on it. Only CI's "
             "`impact-gate` job judges the change, and only for models and sources."
         )
@@ -1146,7 +1146,7 @@ def _report_gaps(r: Report) -> list[str]:
     if pages:
         gaps.append(
             "**A page edit is judged by nothing before CI.** `pf.tools.evidence` impact-gates "
-            "`reporting/pages/**`, but `**/*.md` in `autoMergeAllowlist` is matched first, so the "
+            "`reporting/pages/**`, but an `autoMergeAllowlist` entry outranks it here, so the "
             "hook allows the edit and prints no blast radius. `pf report audit` is the check that "
             "exists; run it before calling a page done."
         )

@@ -81,7 +81,7 @@ real defect on its first run: **both `impact_required` entries are dead**,
 outranked by `autoMergeAllowlist`'s blanket `**/*.sql`, so no blast radius is
 demanded for any dbt model and `pre_tool_use.py` never reaches its warn branch.
 Logged as `I-0001` in `IMPROVEMENTS.md` rather than fixed in place, because the
-precedence is a policy decision. It also confirmed the denylist is clean: all 17
+precedence is a policy decision. Since fixed: `impact_required` is consulted first. It also confirmed the denylist is clean: all 17
 shadowed entries are *declared* in `denylist_except`; none over-matched.
 
 ### 3.2 The machine-readable processing register
@@ -352,14 +352,10 @@ that cannot drift beats a TOGAF document that can.
 
 ## 10. The one thing to decide
 
-`I-0001`. Both `impact_required` rules are dead, so the PreToolUse hook never
-shows a blast radius before a model edit — the failure `LOOP.md` records as
-already caught once. The fix is a precedence change in `check_path`, but which
-way is a policy call: consult `impact_required` before `autoMergeAllowlist` (a
-warning does not block a merge, so nothing is lost), narrow the allowlist, or
-delete the rule and stop claiming the control. Doing nothing is the only option
-that is not available, because the policy currently reads as though the control
-exists.
+Decided: `I-0001` is fixed by consulting `impact_required` before
+`autoMergeAllowlist` in `check_path` — a warning does not block a merge, so
+nothing is lost — and both dbt rules now bite. The PreToolUse hook shows a
+blast radius before a model edit again.
 
 ---
 
