@@ -481,3 +481,52 @@ def test_a_fresh_checkout_gets_its_blast_radius_from_the_committed_graph(repo: P
     assert "committed kg/graph.json" in v.message
     assert "revenue" in v.message
     assert not (proj / "kg" / "graph.duckdb").exists()
+
+
+# ------------------------------------------------- what a harness cannot do --
+def test_cursor_refuses_what_it_cannot_ask_about(repo: Path) -> None:
+    """#614: Cursor accepts `permission: "ask"` from `preToolUse` and pauses for no one.
+
+    So an `ask` rule — `git push` — ran with nobody asked. It is a refusal now,
+    which says a person must run it, the way Gemini's is.
+    """
+    out = run("cursor", "pre", json.dumps(SAMPLES["cursor"]("bash", repo, "git push origin x")))
+    assert denied(out), out
+    assert '"ask"' not in out[0]
+    assert "ask the person to run it" in out[0] + out[1]
+
+
+@pytest.mark.parametrize(
+    "name, tool_input",
+    [
+        ("Edit", {"file_path": ".env"}),
+        ("Write", {"file_path": ".env", "content": "x"}),
+        # `apply_patch` reported as `Edit`, its envelope in `input` and no path field.
+        ("Edit", {"input": "*** Begin Patch\n*** Update File: .env\n@@\n-a\n+b\n*** End Patch\n"}),
+    ],
+)
+def test_copilot_pascalcase_edits_are_gated(repo: Path, name: str, tool_input: dict) -> None:
+    """#610: an unmapped tool name is `Other`, which no rule judges, so these went through."""
+    payload = {"tool_name": name, "tool_input": tool_input, "cwd": str(repo)}
+    assert denied(run("copilot", "pre", json.dumps(payload))), (name, tool_input)
+
+
+def test_copilot_pascalcase_shell_is_gated(repo: Path) -> None:
+    payload = {"tool_name": "Bash", "tool_input": {"command": "git commit --no-verify -m x"}, "cwd": str(repo)}
+    assert denied(run("copilot", "pre", json.dumps(payload)))
+
+
+def test_the_secrets_auditor_never_reports_a_value_in_any_harness() -> None:
+    """#607: the rule covered secrets, not personal data — and a report is pasted into tickets."""
+    source = REPO_ROOT / "platform" / "toolkits" / "power-tools" / "agents" / "secrets-auditor.md"
+    copies = [
+        source,
+        REPO_ROOT / ".github" / "agents" / "secrets-auditor.agent.md",
+        REPO_ROOT / ".cursor" / "agents" / "secrets-auditor.md",
+        REPO_ROOT / ".gemini" / "agents" / "secrets-auditor.md",
+        REPO_ROOT / ".opencode" / "agents" / "secrets-auditor.md",
+        REPO_ROOT / ".codex" / "agents" / "secrets-auditor.toml",
+    ]
+    for p in copies:
+        text = " ".join(p.read_text(encoding="utf-8").replace("\\n", " ").split())
+        assert "a personal-data value" in text and "never the matched value" in text, p

@@ -83,7 +83,8 @@ uv run pytest platform/tests/gate/test_agent_hooks.py   # every harness, same ve
 - **Codex** loads `.codex/` — hooks, rules, MCP — only for a trusted project.
   Trust the checkout once when Codex asks. Untrusted, it has the commit gate only.
 - **Cursor** cloud agents do not run `sessionStart`: they are gated but get no
-  turn-one context.
+  turn-one context. Cursor accepts `ask` from `preToolUse` without pausing, so
+  an `ask` rule (`git push`) is refused there with a note to have the person run it.
 - **Copilot coding agent** reads `.github/hooks/` from the default branch: a
   hook change reaches it after the merge, not on the branch that makes it.
 - **Copilot in VS Code** runs hooks as a Preview feature (`chat.useHooks`).

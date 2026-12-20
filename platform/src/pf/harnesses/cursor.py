@@ -91,6 +91,10 @@ def _deny(v: Verdict) -> Out:
     return body, v.message, 2
 
 
+def _ask_as_deny(v: Verdict) -> Out:
+    return _deny(Verdict("deny", v.message + "\n  Cursor cannot pause for approval: ask the person to run it."))
+
+
 def _render(ctx: Ctx) -> dict[str, str]:
     return {
         ".cursor/mcp.json": render_cursor_mcp(ctx.servers),
@@ -125,7 +129,10 @@ SPEC = Spec(
         parse=claude_parse("cursor"),
         deny=_deny,
         allow=lambda v: (json.dumps({"additional_context": v.message}) if v.message else "", "", 0),
-        ask=lambda v: (json.dumps({"permission": "ask", "user_message": v.message, "agent_message": v.message}), "", 0),
+        # Not `permission: "ask"`: Cursor accepts it from `preToolUse` without
+        # pausing for anyone, so an `ask` rule (`git push`) ran unapproved (#614).
+        # A refusal that says a person must run it, as Gemini gets.
+        ask=_ask_as_deny,
         context=lambda ev, text: (json.dumps({"additional_context": text, "env": {"PF_AGENT": "cursor"}}), "", 0),
         ok=generic_ok,
     ),
@@ -134,7 +141,8 @@ SPEC = Spec(
     agents={".cursor/agents/{}.md": render_agent},
     caveats=(
         "- **Cursor** cloud agents do not run `sessionStart`: they are gated but get no",
-        "  turn-one context.",
+        "  turn-one context. Cursor accepts `ask` from `preToolUse` without pausing, so",
+        "  an `ask` rule (`git push`) is refused there with a note to have the person run it.",
     ),
     launch="cursor",
 )
