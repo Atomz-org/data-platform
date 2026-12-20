@@ -19,7 +19,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from pf.kg.store import Node, open_graph
+from pf.kg.store import Node, open_graph, open_readable
 
 # Edges that carry impact downstream. `has_column` is walked upward instead, so
 # that changing a column implicates its parent model.
@@ -53,14 +53,21 @@ class ImpactReport:
 
     def to_dict(self) -> dict:
         def pack(ns: list[Node]) -> list[dict]:
-            return [{"id": n.id, "name": n.name, "layer": n.layer, "label": n.label,
-                     "props": n.props} for n in ns]
+            return [{"id": n.id, "name": n.name, "layer": n.layer, "label": n.label, "props": n.props} for n in ns]
+
         return {
-            "root": self.root, "root_kind": self.root_kind, "severity": self.severity,
-            "total": self.total, "owners": self.owners, "documents": self.documents,
-            "models": pack(self.models), "metrics": pack(self.metrics),
-            "exposures": pack(self.exposures), "tests": pack(self.tests),
-            "dimensions": pack(self.dimensions), "decisions": pack(self.decisions),
+            "root": self.root,
+            "root_kind": self.root_kind,
+            "severity": self.severity,
+            "total": self.total,
+            "owners": self.owners,
+            "documents": self.documents,
+            "models": pack(self.models),
+            "metrics": pack(self.metrics),
+            "exposures": pack(self.exposures),
+            "tests": pack(self.tests),
+            "dimensions": pack(self.dimensions),
+            "decisions": pack(self.decisions),
         }
 
     def _decision_lines(self) -> list[str]:
@@ -92,10 +99,13 @@ class ImpactReport:
 
         icon = {"breaking": "⛔", "review": "⚠️ ", "safe": "✅"}[self.severity]
         lines = [
-            (f"{icon} Changing `{self.root}` ({self.root_kind}) affects "
-            f"{self.total} downstream object(s) — severity: {self.severity.upper()}"),
+            (
+                f"{icon} Changing `{self.root}` ({self.root_kind}) affects "
+                f"{self.total} downstream object(s) — severity: {self.severity.upper()}"
+            ),
             "",
         ]
+
         def section(title: str, ns: list[Node]) -> None:
             if not ns:
                 return
@@ -135,8 +145,12 @@ def _classify(report: ImpactReport) -> str:
 
 
 def impact_of(graph_path: str | Path, node_id: str, max_depth: int = 12) -> ImpactReport:
-    """Walk downstream from `node_id` and collect everything that depends on it."""
-    with open_graph(graph_path, read_only=True) as g:
+    """Walk downstream from `node_id` and collect everything that depends on it.
+
+    Reads the built graph, else the committed `kg/graph.json` (`open_readable`),
+    so a checkout that never ran `pf kg build` still gets a blast radius.
+    """
+    with open_readable(graph_path) as g:
         root = g.node(node_id)
         if root is None:
             raise KeyError(f"node '{node_id}' not in graph")
@@ -168,11 +182,16 @@ def impact_of(graph_path: str | Path, node_id: str, max_depth: int = 12) -> Impa
         report = ImpactReport(root=node_id, root_kind=root.kind)
         for n in collected:
             match n.kind:
-                case "Model":     report.models.append(n)
-                case "Metric":    report.metrics.append(n)
-                case "Exposure":  report.exposures.append(n)
-                case "Test":      report.tests.append(n)
-                case "Dimension": report.dimensions.append(n)
+                case "Model":
+                    report.models.append(n)
+                case "Metric":
+                    report.metrics.append(n)
+                case "Exposure":
+                    report.exposures.append(n)
+                case "Test":
+                    report.tests.append(n)
+                case "Dimension":
+                    report.dimensions.append(n)
 
         # A decision is upstream of what it governs, so the downstream walk never
         # reaches one. Ask every implicated node, the root included, who decided
@@ -187,10 +206,9 @@ def impact_of(graph_path: str | Path, node_id: str, max_depth: int = 12) -> Impa
         report.decisions = sorted(decided.values(), key=lambda n: n.name)
 
         report.documents = _documents(graph_path, [root, *collected])
-        report.owners = sorted({
-            f"{n.props.get('owner')} <{n.props.get('email')}>"
-            for n in report.exposures if n.props.get("owner")
-        })
+        report.owners = sorted(
+            {f"{n.props.get('owner')} <{n.props.get('email')}>" for n in report.exposures if n.props.get("owner")}
+        )
         report.severity = _classify(report)
         return report
 
@@ -226,10 +244,9 @@ def impact_of_many(graph_path: str | Path, node_ids: list[str]) -> ImpactReport:
                 getattr(merged, attr).append(n)
         merged.documents = sorted(set(merged.documents) | set(r.documents))
     merged.decisions.sort(key=lambda n: n.name)
-    merged.owners = sorted({
-        f"{n.props.get('owner')} <{n.props.get('email')}>"
-        for n in merged.exposures if n.props.get("owner")
-    })
+    merged.owners = sorted(
+        {f"{n.props.get('owner')} <{n.props.get('email')}>" for n in merged.exposures if n.props.get("owner")}
+    )
     merged.severity = _classify(merged)
     return merged
 
@@ -238,8 +255,9 @@ class GateNotExercised(Exception):
     """The graph cannot answer the question the gate was asked."""
 
 
-def gate(graph_path: str | Path, node_ids: list[str], fail_on: str = "breaking",
-         decisions: Sequence[str] = ()) -> tuple[int, str]:
+def gate(
+    graph_path: str | Path, node_ids: list[str], fail_on: str = "breaking", decisions: Sequence[str] = ()
+) -> tuple[int, str]:
     """CI entry point. Returns (exit_code, rendered_report).
 
     Raises `GateNotExercised` when the graph holds no models at all. That graph
@@ -271,9 +289,12 @@ def gate(graph_path: str | Path, node_ids: list[str], fail_on: str = "breaking",
     rendered = report.render()
     decided = [Path(d).name for d in decisions if d and Path(d).name.lower() != "readme.md"]
     if code and decided:
-        rendered += ("\n\nDecided in this change: " + ", ".join(sorted(decided))
-                     + "\nThe blast radius above is acknowledged by a decision record, "
-                     "so the gate reports rather than blocks. Read the decision; "
-                     "notify the owners.")
+        rendered += (
+            "\n\nDecided in this change: "
+            + ", ".join(sorted(decided))
+            + "\nThe blast radius above is acknowledged by a decision record, "
+            "so the gate reports rather than blocks. Read the decision; "
+            "notify the owners."
+        )
         code = 0
     return code, rendered

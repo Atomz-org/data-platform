@@ -2307,8 +2307,9 @@ def cmd_loop_audit(
     console.print(pt)
     if any(not r.ready for r in rows):
         console.print(
-            "[yellow]A project without a graph is ungoverned: its edits get a "
-            "warning, never a blast radius. Run `pf kg build <group> <project>`.[/]"
+            "[yellow]A project without a built graph answers blast radius from the "
+            "committed kg/graph.json, which can lag its models, and has no context card. "
+            "Run `pf kg build <group> <project>`.[/]"
         )
     colour = "green" if score >= 80 else "yellow" if score >= 55 else "red"
     console.print(f"[{colour}]Score: {score}/100[/] — {recommended_level(score, root())}")

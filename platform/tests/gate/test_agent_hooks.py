@@ -453,3 +453,31 @@ def test_a_model_edit_is_told_its_blast_radius_or_that_none_was_checked(repo: Pa
         v = agenthook.pre(Call("any-other", EDIT, paths=(str(proj / rel),), cwd=proj), repo)
         assert v.decision == "allow", rel
         assert "impact-gated" in v.message or "BLAST RADIUS" in v.message.upper(), (rel, v.message)
+
+
+def test_a_fresh_checkout_gets_its_blast_radius_from_the_committed_graph(repo: Path) -> None:
+    """No `kg/graph.duckdb` — the state of every clone and worktree — is no longer no answer.
+
+    The hook read only the built database, so in a checkout that never ran
+    `pf kg build` every model edit came back "NO BLAST RADIUS CHECKED". The
+    committed `kg/graph.json` is the same graph and is always there.
+    """
+    proj = repo / "groups" / "acme" / "projects" / "acme-eu"
+    (proj / "kg").mkdir()
+    (proj / "kg" / "graph.json").write_text(
+        json.dumps({
+            "nodes": [
+                {"id": "model:fct_revenue", "kind": "Model", "name": "fct_revenue"},
+                {"id": "metric:revenue", "kind": "Metric", "name": "revenue"},
+            ],
+            "edges": [{"src": "model:fct_revenue", "dst": "metric:revenue", "kind": "measures"}],
+        }),
+        encoding="utf-8",
+    )
+    model = proj / "transform" / "models" / "marts" / "fct_revenue.sql"
+    v = agenthook.pre(Call("any-other", EDIT, paths=(str(model),), cwd=proj), repo)
+    assert v.decision == "allow"
+    assert "Blast radius of editing fct_revenue.sql" in v.message, v.message
+    assert "committed kg/graph.json" in v.message
+    assert "revenue" in v.message
+    assert not (proj / "kg" / "graph.duckdb").exists()

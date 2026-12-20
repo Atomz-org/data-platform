@@ -21,8 +21,12 @@ uv run pf tokens                    # always-on context budget
 ```
 
 Each of these is a specific class of debt:
-- **no `kg/graph.duckdb`** → the PreToolUse gate warns instead of reporting a
-  blast radius. The project is ungoverned; edits land unverified. `pf kg build`.
+- **no `kg/graph.duckdb` and no `kg/graph.json`** → the PreToolUse gate warns
+  instead of reporting a blast radius. The project is ungoverned; edits land
+  unverified. `pf kg build`.
+- **no `kg/graph.duckdb`, only the committed `kg/graph.json`** → the hook and
+  the graph tools answer from the export, which is only as current as the last
+  committed `pf kg build`, and there is no context card. `pf kg build`.
 - **stale graph** → worse than none, because it reports a blast radius that is
   wrong. Compare graph mtime against the newest file under `transform/models/`.
 - **`pf tool doctor` gaps** → a tool is enabled in `tools.yaml` but its package

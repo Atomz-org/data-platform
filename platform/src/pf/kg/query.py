@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections import deque
 from pathlib import Path
 
-from pf.kg.store import Node, open_graph
+from pf.kg.store import Node, open_readable
 
 MAX_ROWS = 40
 
@@ -40,15 +40,14 @@ def _documented_at(graph_path: str | Path, node: Node) -> str:
     return rel if rel and (Path(graph_path).parent.parent / rel).is_file() else ""
 
 
-def kg_search(graph_path: str | Path, term: str, kinds: list[str] | None = None,
-              limit: int = MAX_ROWS) -> str:
+def kg_search(graph_path: str | Path, term: str, kinds: list[str] | None = None, limit: int = MAX_ROWS) -> str:
     """Find nodes by name, label or business term. The vague-question entry point."""
     term_l = term.lower()
-    with open_graph(graph_path, read_only=True) as g:
+    with open_readable(graph_path) as g:
         hits = [
-            n for n in g.nodes()
-            if (term_l in n.name.lower() or term_l in n.label.lower()
-                or term_l in n.id.lower())
+            n
+            for n in g.nodes()
+            if (term_l in n.name.lower() or term_l in n.label.lower() or term_l in n.id.lower())
             and (not kinds or n.kind in kinds)
         ]
     if not hits:
@@ -60,10 +59,11 @@ def kg_search(graph_path: str | Path, term: str, kinds: list[str] | None = None,
     return "\n".join(out)
 
 
-def kg_neighbors(graph_path: str | Path, node_id: str, depth: int = 1,
-                 kinds: list[str] | None = None, limit: int = MAX_ROWS) -> str:
+def kg_neighbors(
+    graph_path: str | Path, node_id: str, depth: int = 1, kinds: list[str] | None = None, limit: int = MAX_ROWS
+) -> str:
     """Explore the graph around a node. Call this before opening any file."""
-    with open_graph(graph_path, read_only=True) as g:
+    with open_readable(graph_path) as g:
         start = g.node(node_id)
         if start is None:
             near = kg_search(graph_path, node_id.split(":")[-1])
@@ -109,7 +109,7 @@ def kg_neighbors(graph_path: str | Path, node_id: str, depth: int = 1,
 
 def kg_path(graph_path: str | Path, src: str, dst: str, max_depth: int = 8) -> str:
     """Shortest lineage path — how does a source column reach a metric?"""
-    with open_graph(graph_path, read_only=True) as g:
+    with open_readable(graph_path) as g:
         if g.node(src) is None:
             return f"Source node '{src}' not found."
         if g.node(dst) is None:
@@ -149,5 +149,5 @@ def kg_path(graph_path: str | Path, src: str, dst: str, max_depth: int = 8) -> s
 
 
 def summary(graph_path: str | Path) -> dict[str, int]:
-    with open_graph(graph_path, read_only=True) as g:
+    with open_readable(graph_path) as g:
         return g.counts()

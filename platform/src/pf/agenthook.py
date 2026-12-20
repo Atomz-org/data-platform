@@ -641,19 +641,29 @@ def _blast_radius(rel: str, proj, root: Path, nodes_for) -> str:
             f"computed.\n  Before you finish, run `pf impact {group} {project} model:<name>` on "
             f"the models it affects, or `pf check`."
         )
+    from pf.kg.store import graph_source
+
     gp = pdir / "kg" / "graph.duckdb"
-    if not gp.exists():
+    # The built graph is gitignored; the committed export beside it is in every
+    # checkout. Reading it is what makes a fresh clone or worktree governed.
+    source = graph_source(gp)
+    if source is None:
         return (
             f"⚠ NO BLAST RADIUS CHECKED for {name} — {group}/{project} has no knowledge graph at "
-            f"kg/graph.duckdb, so the impact gate is inert.\n  This edit is allowed, but nothing "
-            f"verified what it breaks.\n  Build the index: `pf kg build {group} {project}`"
+            f"kg/graph.duckdb or kg/graph.json, so the impact gate is inert.\n  This edit is allowed, "
+            f"but nothing verified what it breaks.\n  Build the index: `pf kg build {group} {project}`"
         )
     try:
         from pf.kg.impact import impact_of_many
 
         report = impact_of_many(gp, nodes)
         if report.total:
-            return f"⚠ Blast radius of editing {name}:\n" + report.render()
+            via = (
+                ""
+                if source == "built"
+                else f"  (from the committed kg/graph.json; `pf kg build {group} {project}` for the live graph)\n"
+            )
+            return f"⚠ Blast radius of editing {name}:\n" + via + report.render()
     except Exception:  # noqa: BLE001
         pass
     return ""
