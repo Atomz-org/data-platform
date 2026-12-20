@@ -530,3 +530,46 @@ def test_the_secrets_auditor_never_reports_a_value_in_any_harness() -> None:
     for p in copies:
         text = " ".join(p.read_text(encoding="utf-8").replace("\\n", " ").split())
         assert "a personal-data value" in text and "never the matched value" in text, p
+
+
+# ------------------------------------------------------- pf work, any harness --
+def test_pf_work_starts_any_launchable_harness_from_the_project(tmp_path: Path) -> None:
+    """`pf work` exec'd only `claude`, so every other tool started at the root,
+    where staying out of a sister project was its own discipline."""
+    from pf.cli import _work_argv
+    from pf.harnesses import specs
+
+    assert _work_argv("claude", False, tmp_path) == ["claude"]
+    for s in specs():
+        if s.launch:
+            assert _work_argv(s.launch, False, tmp_path) == ["sh", str(tmp_path / "bin" / "agent-here"), s.launch]
+    assert _work_argv("opencode", True, tmp_path)[-2:] == ["opencode", "--local"]
+
+
+@pytest.mark.parametrize("harness, local", [("notepad", False), ("gemini", True)])
+def test_pf_work_refuses_what_the_launcher_cannot_start(tmp_path: Path, harness: str, local: bool) -> None:
+    import typer
+    from pf.cli import _work_argv
+
+    with pytest.raises(typer.BadParameter):
+        _work_argv(harness, local, tmp_path)
+
+
+def test_the_launcher_keeps_the_working_directory() -> None:
+    """The scope comes from where the harness starts, so the launcher must not move it."""
+    lines = [
+        ln.strip()
+        for ln in (REPO_ROOT / "bin" / "agent-here").read_text(encoding="utf-8").splitlines()
+        if ln.strip() and not ln.strip().startswith("#")
+    ]
+    assert not [ln for ln in lines if ln.startswith("cd ") or " && cd " in ln or "; cd " in ln], lines
+
+
+def test_a_project_session_is_judged_from_where_the_harness_started(repo: Path) -> None:
+    """From the project directory, any harness gets the project's gate: shared infra is refused."""
+    proj = repo / "groups" / "acme" / "projects" / "acme-eu"
+    target = repo / "platform" / "src" / "pf" / "x.py"
+    at_root = agenthook.pre(Call("codex", EDIT, paths=(str(target),), cwd=repo), repo)
+    in_project = agenthook.pre(Call("codex", EDIT, paths=(str(target),), cwd=proj), repo)
+    assert at_root.decision == "allow"
+    assert in_project.decision == "deny" and "platform_denylist" in in_project.message

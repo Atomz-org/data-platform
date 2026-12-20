@@ -321,7 +321,7 @@ Leaving is `pf offboard <group>`: it enumerates everything the family owns from 
 | `pf status` | Show every group and project. |
 | `pf tokens` | Enforce the always-on token budget. Fails if a card is over. |
 | `pf ui` | Serve the control-plane dashboard. |
-| `pf work` | Launch Claude Code scoped to exactly one project. |
+| `pf work` | Launch a coding agent scoped to exactly one project. Claude Code unless --harness says otherwise. |
 
 | Group | What it covers |
 |---|---|

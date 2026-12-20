@@ -70,6 +70,14 @@ launcher adds only what must be decided before the process starts — scratch
 files in `.tmp/`, `PF_AGENT` for memory notes, a warning when the commit gate
 is missing.
 
+Scoped to one project, any of them — the project's deny lists and
+`platform_denylist` then apply, so a sister project is unreadable for every
+tool rather than only for Claude:
+
+```bash
+uv run pf work <group> <project> [--harness claude|codex|cursor|copilot|gemini|opencode|junie] [--local]
+```
+
 ## Verify
 
 ```bash

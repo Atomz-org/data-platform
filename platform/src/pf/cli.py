@@ -1046,13 +1046,42 @@ def cmd_bootstrap_steps() -> None:
     console.print(t)
 
 
+def _work_argv(harness: str, local: bool, repo: Path) -> list[str]:
+    """What `pf work` execs, from inside the project directory.
+
+    Claude Code reads the project's `.claude/settings.json` itself. Every other
+    harness goes through `bin/agent-here`, which keeps the working directory,
+    and `pf.agenthook` judges a call from the project directory as a project
+    session: `platform_denylist` applies, and so do the project's own deny
+    lists — which is what keeps a sister project unreadable for every tool, not
+    only for Claude.
+    """
+    from pf.harnesses import specs
+
+    launchable = ["claude", *(s.launch for s in specs() if s.launch)]
+    if harness not in launchable:
+        raise typer.BadParameter(f"`{harness}` is not a harness `bin/agent-here` starts: {', '.join(launchable)}")
+    if local and harness not in ("opencode", "codex"):
+        raise typer.BadParameter("--local drives a local Qwen through opencode or codex only")
+    if harness == "claude" and not local:
+        return ["claude"]
+    return ["sh", str(repo / "bin" / "agent-here"), harness, *(["--local"] if local else [])]
+
+
 @app.command()
-def work(group: str, project: str) -> None:
-    """Launch Claude Code scoped to exactly one project."""
+def work(
+    group: str,
+    project: str,
+    harness: str = typer.Option("claude", "--harness", "-H",
+                                help="claude, codex, cursor, copilot, gemini, opencode or junie"),
+    local: bool = typer.Option(False, "--local", help="a local Qwen behind opencode or codex"),
+) -> None:
+    """Launch a coding agent scoped to exactly one project. Claude Code unless --harness says otherwise."""
     d = pdir(group, project)
-    console.print(f"[dim]cwd → {d}[/]")
+    argv = _work_argv(harness, local, root())
+    console.print(f"[dim]cwd → {d}  ·  {' '.join(argv)}[/]")
     os.chdir(d)
-    os.execvp("claude", ["claude"])
+    os.execvp(argv[0], argv)
 
 
 # ------------------------------------------------------------ graph & card --

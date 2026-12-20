@@ -33,7 +33,7 @@ uv run pf status                   # every group and project
 | `pf new-project <g> <p> --plan` | Resolve a scaffold and write nothing — **run this first** ([docs](docs/SCAFFOLDING.md)) |
 | `pf new-project <g> <p>` | New entity inside a group |
 | `pf new-project <g> <g>-rollup --rollup --sisters a,b` | Cross-entity roll-up project |
-| `pf work <g> <p>` | Launch Claude scoped to exactly one project |
+| `pf work <g> <p> [--harness codex]` | Launch a coding agent scoped to exactly one project — Claude Code, or any harness `bin/agent-here` starts |
 | `pf seed <g> <p>` | dlt → DuckDB → annotations → monitors → dbt → graph → card |
 | `pf run-all <g>` | Every sister in parallel, then the roll-up |
 | `pf impact <g> <p> <node>` | Blast radius. Exits 1 on breaking. **The merge gate.** |
