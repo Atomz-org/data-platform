@@ -165,6 +165,36 @@ def test_aliases_and_ctes_are_not_hallucinations() -> None:
     assert r.ok, [f.message for f in r.findings]
 
 
+@pytest.mark.parametrize(
+    "sql, hidden",
+    [
+        # #629: the column inside the alias that defines it was dropped as "an alias".
+        ("SELECT SUM(customer_ltv) AS customer_ltv FROM fct_orders", "customer_ltv"),
+        # A table alias qualifies a column; it never is one.
+        ("SELECT SUM(status) AS total FROM fct_orders AS status", "status"),
+        ("SELECT o.total AS total FROM fct_orders AS o", "total"),
+    ],
+)
+def test_an_alias_never_hides_a_column_from_the_catalogue(sql: str, hidden: str) -> None:
+    v = SqlAstValidator("duckdb", allowed_columns={"amount"})
+    r = v.validate(sql)
+    assert not r.ok and r.findings[0].code == "hallucinated_column", [f.message for f in r.findings]
+    assert hidden in r.findings[0].message
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT SUM(amount) AS total, total / 2 AS half FROM fct_orders",
+        "SELECT s.total FROM (SELECT SUM(amount) AS total FROM fct_orders) AS s",
+        "SELECT amount AS amount FROM fct_orders",
+    ],
+)
+def test_a_name_the_query_defines_elsewhere_is_still_not_a_column(sql: str) -> None:
+    """The other direction: excluding only *outside* an alias's own expression keeps these clean."""
+    assert SqlAstValidator("duckdb", allowed_columns={"amount"}).validate(sql).ok
+
+
 def test_hallucinated_table_against_the_catalogue() -> None:
     v = SqlAstValidator("duckdb", allowed_tables={"fct_orders"})
     r = v.validate("SELECT SUM(amount) FROM fct_refunds")

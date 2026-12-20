@@ -93,20 +93,26 @@ def govern_evaluate(
                                help="Project-relative path to write; default derives from the payload"),
     contract: str = typer.Option("mart_metric", "--contract", "-c", help="mart_metric | semantic_model"),
     columns: str = typer.Option("", "--columns",
-                                help="Comma-separated catalogue columns; default reads the knowledge graph"),
+                                help="Comma-separated catalogue columns; default reads the knowledge graph. "
+                                     "An operator override: refused when an agent runs this"),
     write: bool = typer.Option(True, "--write/--no-write", help="Write the validated record on PASS"),
     approved: str = typer.Option("", "--approved", help="Action id a person approved, for an elevated target"),
     as_json: bool = typer.Option(False, "--json"),
 ) -> None:
     """Gate, validate, record — one agent payload through the whole engine."""
     from pf.aidf.engine import BudgetExceeded, GovernanceEngine
+    from pf.memory import detect_agent
 
     raw = sys.stdin.read() if payload == "-" else Path(payload).read_text(encoding="utf-8")
     cols = {c.strip() for c in columns.split(",") if c.strip()} or None
+    # Only a person at a terminal is an operator. Every agent drives its shell
+    # through pipes, and anything unnamed is treated as an agent, not trusted.
+    who = detect_agent()
+    agent = "" if who == "human" else (who or "an unnamed caller")
     try:
         out = GovernanceEngine(root(), group, project).evaluate(
             raw, role=role, target=target, contract=contract, catalog_columns=cols, write=write,
-            approved_action_id=approved)
+            approved_action_id=approved, agent=agent)
     except BudgetExceeded as exc:
         console.print(f"[red]{exc}[/]")
         raise typer.Exit(3) from exc

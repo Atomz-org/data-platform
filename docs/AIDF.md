@@ -106,7 +106,7 @@ pf govern evaluate <group> <project> --payload proposal.json --role metric-gap-h
 | budget | more than `max_iterations_per_invocation` evaluations in one process | `BudgetExceeded` (not a ledger entry; the process is at fault) |
 | breaker | `max_consecutive_validation_failures` REJECTs with no PASS between | `CIRCUIT_BROKEN` — decision `deny aidf:circuit_breaker`, execution `blocked` |
 | gate | target escapes the project, is immutable (`provenance/`, `.github/`, `gate.yaml`, `LOOP.md`…), is denied by `gate.yaml`, or the role may not write there | `REJECT` — decision `deny <rule>`, execution `blocked` |
-| elevation | target matches `elevated.paths` and the role is not in `elevated.roles` | `ESCALATED` — decision `hold human_oversight`, execution `blocked`; approve with `pf provenance approve <action_id>`, resubmit `--approved <action_id>` |
+| elevation | target matches `elevated.paths` and the role is not in `elevated.roles` — or an agent submitted it, whatever role it names | `ESCALATED` — decision `hold human_oversight`, execution `blocked`; approve with `pf provenance approve <action_id>`, resubmit `--approved <action_id>`. The approval releases that held action only: the same target, payload SHA-256, role and contract, once |
 | contract | strict JSON: wrong type, unknown field, bad identifier, naive timestamp, mart outside the entity's pattern | `REJECT` — `deny aidf:schema` |
 | SQL AST | DDL/DML, a second statement, `SELECT *`, a system catalogue, a file-reading function, a column or table the catalogue lacks, a column read but not declared | `REJECT` — `deny aidf:sql_ast` |
 | PII | e-mail, IPv4, IBAN, bearer/JWT, cloud key, private key, `password =` in any string field | `REJECT` — `deny aidf:pii` |
@@ -119,7 +119,17 @@ match; a rejection record cannot become the leak it prevented.
 The catalogue for the hallucination check is the entity's own knowledge graph
 (`kg/graph.duckdb`, then `kg/graph.json`, then dbt's manifest). When none is
 available the validator reports `catalog: absent` in the decision record; it
-does not pass silently.
+does not pass silently. A select-list alias hides a name only where the query
+uses it outside the alias's own expression, so `SUM(customer_ltv) AS
+customer_ltv` still checks `customer_ltv`; a table alias never hides a column.
+
+**A role is a claim, not a grant.** The CLI and the MCP tool pass who is
+submitting (`pf.memory.detect_agent()`; the MCP tool is always an agent). For
+an agent, an elevated role it names is held like any other, and `--columns` is
+refused with an `override_refused` warning: its SQL is checked against the
+repository's catalogue, not a list it supplied. Only a person at a terminal is
+an operator. This is attribution, not authentication — the same footing as the
+ledger's `actor` — and `pf provenance verify` still flags a self-approval.
 
 ### Commands and tools
 
