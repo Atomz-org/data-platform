@@ -398,3 +398,23 @@ def test_describe_names_the_layers_and_the_breaker(repo: Path) -> None:
 def test_every_record_names_the_engine_tool(repo: Path) -> None:
     _engine(repo).evaluate(PAYLOAD, role=ROLE, catalog_columns=COLS)
     assert {r.tool for r in read_all(repo)} == {TOOL_METRIC}
+
+
+# ------------------------------------------------------------- the MCP budget --
+def test_the_mcp_tool_counts_its_budget_across_calls(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """#631: an engine built per call reset the count, so the budget never bit.
+
+    The MCP server process is the one invocation an MCP session has; the
+    count is carried across its calls, while each call still reads the
+    entity's current `aidf.yaml`.
+    """
+    from pf.mcp import server
+
+    _overlay(repo, {"runtime": {"budgets": {"max_iterations_per_invocation": 2}}})
+    monkeypatch.chdir(repo)
+    monkeypatch.setenv("PF_PROJECT_DIR", str(repo / "groups" / "g" / "projects" / "p"))
+    monkeypatch.setattr(server, "_GOVERN_ITERATIONS", {}, raising=False)
+    answers = [json.loads(server.govern_metric(json.dumps(PAYLOAD), role=ROLE)) for _ in range(3)]
+    assert [a["status"] for a in answers[:2]] != ["CIRCUIT_BROKEN"] * 2
+    assert answers[2]["status"] == "CIRCUIT_BROKEN" and "max_iterations_per_invocation=2" in answers[2]["message"]
+    assert [k[1:] for k in server._GOVERN_ITERATIONS] == [("g", "p")], "counted per entity"

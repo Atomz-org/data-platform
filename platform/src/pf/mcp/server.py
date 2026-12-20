@@ -325,6 +325,11 @@ def validate_annotations() -> str:
 
 
 # ------------------------------------------------------- governance -------
+#: Evaluations per entity for the life of this server process — the one
+#: invocation an MCP session is. Keyed by (repo root, group, project).
+_GOVERN_ITERATIONS: dict[tuple[str, str, str], int] = {}
+
+
 def govern_metric(payload_json: str, role: str, target: str = "", contract: str = "mart_metric") -> str:
     """Submit a metric or semantic-model proposal through the governance engine.
 
@@ -340,12 +345,21 @@ def govern_metric(payload_json: str, role: str, target: str = "", contract: str 
     from pf.memory import detect_agent
 
     group, project, _ = active_project()
+    engine = GovernanceEngine(obs.repo_root(), group, project)
+    # The budget counts in the engine, and an engine is built per call so that
+    # an edited aidf.yaml applies at once — which reset the count every time, so
+    # `max_iterations_per_invocation` never bit (#631). This process is the
+    # invocation: the count is carried across calls, the configuration is not.
+    key = (str(obs.repo_root()), group, project)
+    engine.breaker.iterations = _GOVERN_ITERATIONS.get(key, 0)
     try:
         # Whoever calls an MCP tool is an agent: its role is a claim, not a grant.
-        out = GovernanceEngine(obs.repo_root(), group, project).evaluate(
+        out = engine.evaluate(
             payload_json, role=role, target=target, contract=contract, agent=detect_agent() or "mcp")
     except BudgetExceeded as exc:
         return json.dumps({"status": "CIRCUIT_BROKEN", "ok": False, "message": str(exc)})
+    finally:
+        _GOVERN_ITERATIONS[key] = engine.breaker.iterations
     return json.dumps(out.to_dict(), default=str)
 
 
