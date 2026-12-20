@@ -103,7 +103,7 @@ pf govern evaluate <group> <project> --payload proposal.json --role metric-gap-h
 
 | step | refuses when | recorded as |
 |---|---|---|
-| budget | more than `max_iterations_per_invocation` evaluations in one process | `BudgetExceeded` (not a ledger entry; the process is at fault) |
+| budget | more than `max_iterations_per_invocation` evaluations in one process — one CLI run, or the MCP server's whole life, counted per entity | `BudgetExceeded` (not a ledger entry; the process is at fault) |
 | breaker | `max_consecutive_validation_failures` REJECTs with no PASS between | `CIRCUIT_BROKEN` — decision `deny aidf:circuit_breaker`, execution `blocked` |
 | gate | target escapes the project, is immutable (`provenance/`, `.github/`, `gate.yaml`, `LOOP.md`…), is denied by `gate.yaml`, or the role may not write there | `REJECT` — decision `deny <rule>`, execution `blocked` |
 | elevation | target matches `elevated.paths` and the role is not in `elevated.roles` — or an agent submitted it, whatever role it names | `ESCALATED` — decision `hold human_oversight`, execution `blocked`; approve with `pf provenance approve <action_id>`, resubmit `--approved <action_id>`. The approval releases that held action only: the same target, payload SHA-256, role and contract, once |
