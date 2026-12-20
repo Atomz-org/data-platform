@@ -155,6 +155,12 @@ SPEC = Spec(
         "bash": BASH,
         "powershell": BASH,
         "view": READ,
+        # … the PascalCase ones its snake_case payload can carry. An unmapped
+        # name is `Other`, which no rule judges: an `Edit` here was ungated (#610).
+        "Edit": EDIT,
+        "Write": WRITE,
+        "Bash": BASH,
+        "Read": READ,
         # … and VS Code's tool ids.
         "create_file": WRITE,
         "replace_string_in_file": EDIT,

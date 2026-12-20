@@ -89,8 +89,9 @@ def _cwd(p: dict[str, Any]) -> Path:
 
 
 def _paths_from(inp: dict[str, Any], name: str = "") -> tuple[str, ...]:
+    patch = first(inp, "patchText", "patch", "input", "command")
     if name in PATCH_TOOLS:
-        return patch_paths(first(inp, "patchText", "patch", "input", "command"))
+        return patch_paths(patch)
     single = first(inp, "file_path", "notebook_path", "filePath", "absolute_path", "path", "file")
     if single:
         return (single,)
@@ -100,6 +101,11 @@ def _paths_from(inp: dict[str, Any], name: str = "") -> tuple[str, ...]:
     for r in inp.get("replacements") or []:
         if isinstance(r, dict) and first(r, "filePath", "file_path", "path"):
             out.append(first(r, "filePath", "file_path", "path"))
+    # A patch reported under another tool's name (Copilot's `apply_patch` can
+    # arrive as `Edit`, the envelope in `input`): with no path field, the
+    # envelope is the only place the paths are — and no path is no gate.
+    if not out and patch:
+        out.extend(patch_paths(patch))
     return tuple(dict.fromkeys(out))
 
 
