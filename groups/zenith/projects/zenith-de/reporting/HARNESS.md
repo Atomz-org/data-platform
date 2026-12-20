@@ -46,9 +46,9 @@ Toolkits on this layer: `evidence-bi`, `viz-standards`.
 
 | path | verdict | by |
 |---|---|---|
-| `pages/index.md` | allowed | allowlist `**/*.md` |
-| `pages/metrics/example.md` | allowed | allowlist `**/*.md` |
-| `pages/example.md` | allowed | allowlist `**/*.md` |
+| `pages/index.md` | impact first | impact_required `**/reporting/pages/**` |
+| `pages/metrics/example.md` | impact first | impact_required `**/reporting/pages/**` |
+| `pages/example.md` | impact first | impact_required `**/reporting/pages/**` |
 | `queries/metrics/example.sql` | **denied** | denylist `**/reporting/queries/metrics/**` |
 | `sources/zenith_de/connection.yaml` | allowed | default |
 | `sources/zenith_de/example.sql` | allowed | allowlist `**/*.sql` |
@@ -81,7 +81,6 @@ Toolkits on this layer: `evidence-bi`, `viz-standards`.
 
 ## Gaps
 
-- **A page edit is judged by nothing before CI.** `pf.tools.evidence` impact-gates `reporting/pages/**`, but `**/*.md` in `autoMergeAllowlist` is matched first, so the hook allows the edit and prints no blast radius. `pf report audit` is the check that exists; run it before calling a page done.
 - **Every page here is generated.** Nothing under `pages/` is hand-written yet; the index and one page per metric are what `pf report build` produces, and the narrative a reader needs lives in the metric `description` or in a page of your own.
 - **No exposure reaches these pages.** `transform/models/_reporting__exposures.yml` is absent or empty, so impact analysis stops at the marts and a page can go stale without a warning. `pf report build` writes one exposure per page.
 

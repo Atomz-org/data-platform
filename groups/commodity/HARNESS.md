@@ -49,7 +49,7 @@ Judged the way the PreToolUse hook judges a session opened here — which is *no
 | `group.yaml` | allowed | default |
 | `ontology/instance.yaml` | allowed | default |
 | `ontology/extension.yaml` | allowed | default |
-| `shared/transform/macros/example.sql` | allowed | allowlist `**/*.sql` |
+| `shared/transform/macros/example.sql` | impact first | impact_required `**/transform/macros/**/*.sql` |
 | `shared/transform/seeds/example.csv` | allowed | default |
 | `.claude/skills/example/SKILL.md` | allowed | allowlist `**/*.md` |
 | `kg/group_card.md` | allowed | allowlist `**/*.md` |

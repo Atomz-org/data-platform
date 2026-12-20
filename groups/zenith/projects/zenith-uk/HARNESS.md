@@ -55,9 +55,9 @@ This project's own `.mcp.json` adds `wren` for Claude Code only; the other harne
 |---|---|---|
 | `src/zenith_uk/sources/example.py` | impact first | impact_required `**/src/*/sources/*.py` |
 | `contracts/annotations.yaml` | allowed | default |
-| `transform/models/marts/example.sql` | allowed | allowlist `**/*.sql` |
+| `transform/models/marts/example.sql` | impact first | impact_required `**/transform/models/**/*.sql` |
 | `transform/models/utils/_utils__models.yml` | impact first | impact_required `**/transform/models/**/*.yml` |
-| `transform/macros/example.sql` | allowed | allowlist `**/*.sql` |
+| `transform/macros/example.sql` | impact first | impact_required `**/transform/macros/**/*.sql` |
 | `transform/tests/expectations/example.yml` | impact first | impact_required `**/transform/tests/expectations/**` |
 | `transform/recce.yml` | impact first | impact_required `**/transform/recce.yml` |
 | `transform/recce_state.json` | **denied** | denylist `**/transform/recce_state.json` |
@@ -70,7 +70,7 @@ This project's own `.mcp.json` adds `wren` for Claude Code only; the other harne
 | `governance/policy.yaml` | impact first | impact_required `**/governance/policy.yaml` |
 | `governance/air-register.md` | **denied** | denylist `**/governance/air-register.md` |
 | `air.yaml` | impact first | impact_required `**/air.yaml` |
-| `reporting/pages/index.md` | allowed | allowlist `**/*.md` |
+| `reporting/pages/index.md` | impact first | impact_required `**/reporting/pages/**` |
 | `reporting/queries/metrics/example.sql` | **denied** | denylist `**/reporting/queries/metrics/**` |
 | `evals/cases/example.json` | allowed | allowlist `**/evals/cases/**` |
 | `evals/cases/generated/example.json` | **denied** | denylist `**/evals/cases/generated/**` |
@@ -177,7 +177,6 @@ Loop memory: `decisions/loop-memory.yaml`, 0 entries. Delivery: `groups/zenith/n
 ## Gaps
 
 - **EXECUTION (stage 03) is not declared here.** Neither this project's `.claude/settings.json` nor the plugin runs `platform/hooks/post_tool_use.py` after a tool call, so an action INTENT opens is closed only when the gate blocks it, and `pf provenance verify` reports the rest as dangling. The repository root's settings do declare that hook; a session opened here with `pf work` reads this file, not that one.
-- **Impact-gated on paper, allowed in practice:** `transform/models/marts/example.sql`, `reporting/pages/index.md`. `autoMergeAllowlist` is matched before `impact_required`, so the hook allows the edit and prints no blast radius, and the commit gate runs no impact analysis on it. Only CI's `impact-gate` job judges the change, and only for models and sources.
 - **Generated, and hand-editable:** `kg/architecture.md`, `HARNESS.md`, `mdl/mdl.json`, `catalog/openmetadata.json`. `denylist_except` is matched before `denylist`, so the hook allows the edit; only the drift check in CI (`architecture`, `pf harness check`) catches a hand edit, after the fact.
 - **No eval case of this project's own.** `evals/cases/` holds nothing hand-written, so nothing checks that an agent still answers this entity's questions correctly. `pf evals-gen` grounds the toolkit templates; the cases that matter are written by hand.
 

@@ -46,9 +46,9 @@ Toolkits on this layer: `evidence-bi`, `viz-standards`.
 
 | path | verdict | by |
 |---|---|---|
-| `pages/index.md` | allowed | allowlist `**/*.md` |
-| `pages/metrics/example.md` | allowed | allowlist `**/*.md` |
-| `pages/example.md` | allowed | allowlist `**/*.md` |
+| `pages/index.md` | impact first | impact_required `**/reporting/pages/**` |
+| `pages/metrics/example.md` | impact first | impact_required `**/reporting/pages/**` |
+| `pages/example.md` | impact first | impact_required `**/reporting/pages/**` |
 | `queries/metrics/example.sql` | **denied** | denylist `**/reporting/queries/metrics/**` |
 | `sources/commodity_us/connection.yaml` | allowed | default |
 | `sources/commodity_us/example.sql` | allowed | allowlist `**/*.sql` |
@@ -78,10 +78,6 @@ Toolkits on this layer: `evidence-bi`, `viz-standards`.
 **Dagster:** the `reporting` asset is downstream of every mart its metrics read, so a metric change shows its pages going stale in the asset graph; the audit score rides on it as metadata.
 
 **CI:** no job of its own. `impact-gate` runs on models and sources; the exposures `pf report build` writes are how a model change reaches a page in that report.
-
-## Gaps
-
-- **A page edit is judged by nothing before CI.** `pf.tools.evidence` impact-gates `reporting/pages/**`, but `**/*.md` in `autoMergeAllowlist` is matched first, so the hook allows the edit and prints no blast radius. `pf report audit` is the check that exists; run it before calling a page done.
 
 ---
 
