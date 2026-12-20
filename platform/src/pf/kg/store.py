@@ -261,6 +261,45 @@ def open_export(path: str | Path) -> Iterator[Export]:
     yield Export(json.loads(p.read_text(encoding="utf-8")))
 
 
+def graph_source(path: str | Path) -> str | None:
+    """Which graph a read of `path` would answer from: `built`, `committed`, or none.
+
+    `path` is a project's `kg/graph.duckdb`. It is gitignored, so a fresh clone
+    or a new worktree — the checkout an agent is most likely to be working in —
+    has none until someone runs `pf kg build`; the export beside it is tracked.
+    """
+    p = Path(path)
+    if p.exists():
+        return "built"
+    if p.with_name("graph.json").is_file():
+        return "committed"
+    return None
+
+
+@contextmanager
+def open_readable(path: str | Path) -> Iterator[Graph | Export]:
+    """A project's graph for reading: the built database, else the committed export.
+
+    What lets `kg_search`, `impact_analysis` and the hook's blast radius answer
+    from the first turn in any checkout, rather than only after `pf kg build`.
+    The export is the same graph — `build_graph` writes it on the way out, with
+    the same reads (`Export`) — so a query answers the same from either.
+
+    Never creates a database. `open_graph(read_only=True)` on a missing file
+    lets duckdb create an empty one, and an empty graph answers every blast
+    radius with "nothing downstream" — after which the file exists, so nothing
+    says the graph was missing. With neither source, the read is empty.
+    """
+    source = graph_source(path)
+    if source == "built":
+        with open_graph(path, read_only=True) as g:
+            yield g
+    elif source == "committed":
+        yield Export(json.loads(Path(path).with_name("graph.json").read_text(encoding="utf-8")))
+    else:
+        yield Export({})
+
+
 def _row_to_node(row: tuple) -> Node:
     return Node(
         id=row[0],

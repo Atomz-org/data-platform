@@ -256,23 +256,43 @@ def _graph_path() -> Path:
     return root / "kg" / "graph.duckdb"
 
 
+def _no_graph() -> str:
+    """Said instead of an empty answer when the project has no graph at all.
+
+    The readers fall back to the committed `kg/graph.json` when the built
+    `kg/graph.duckdb` is absent (`open_readable`); only with neither is there
+    nothing to ask — and "no results" would read as "nothing depends on it".
+    """
+    from pf.kg.store import graph_source
+
+    if graph_source(_graph_path()) is not None:
+        return ""
+    group, project, _ = active_project()
+    return (
+        f"No knowledge graph for {group}/{project}: neither kg/graph.duckdb nor kg/graph.json "
+        f"exists. Run `pf kg build {group} {project}` before relying on an empty answer."
+    )
+
+
 def kg_search_tool(term: str, kinds: list[str] | None = None) -> str:
     """Find nodes by name, label or business term. The vague-question entry point."""
-    return kg_search(_graph_path(), term, kinds)
+    return _no_graph() or kg_search(_graph_path(), term, kinds)
 
 
 def kg_neighbors_tool(node: str, depth: int = 1, kinds: list[str] | None = None) -> str:
     """Explore the graph around a node. Call this BEFORE reading any file."""
-    return kg_neighbors(_graph_path(), node, depth=depth, kinds=kinds)
+    return _no_graph() or kg_neighbors(_graph_path(), node, depth=depth, kinds=kinds)
 
 
 def kg_path_tool(src: str, dst: str) -> str:
     """Shortest lineage path — how does a source column reach a metric?"""
-    return kg_path(_graph_path(), src, dst)
+    return _no_graph() or kg_path(_graph_path(), src, dst)
 
 
 def impact_analysis(node: str) -> str:
     """Blast radius of changing a node. Run before any schema or model change."""
+    if missing := _no_graph():
+        return missing
     group, project, _ = active_project()
     report = impact_of(_graph_path(), node)
     obs.record_impact(group=group, project=project, root_node=node,

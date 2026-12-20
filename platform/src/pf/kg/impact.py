@@ -19,7 +19,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from pf.kg.store import Node, open_graph
+from pf.kg.store import Node, open_graph, open_readable
 
 # Edges that carry impact downstream. `has_column` is walked upward instead, so
 # that changing a column implicates its parent model.
@@ -145,8 +145,12 @@ def _classify(report: ImpactReport) -> str:
 
 
 def impact_of(graph_path: str | Path, node_id: str, max_depth: int = 12) -> ImpactReport:
-    """Walk downstream from `node_id` and collect everything that depends on it."""
-    with open_graph(graph_path, read_only=True) as g:
+    """Walk downstream from `node_id` and collect everything that depends on it.
+
+    Reads the built graph, else the committed `kg/graph.json` (`open_readable`),
+    so a checkout that never ran `pf kg build` still gets a blast radius.
+    """
+    with open_readable(graph_path) as g:
         root = g.node(node_id)
         if root is None:
             raise KeyError(f"node '{node_id}' not in graph")
