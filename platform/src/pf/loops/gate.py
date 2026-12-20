@@ -587,9 +587,7 @@ def _is_accepted(text: str) -> bool:
     return False
 
 
-def check_record_immutability(
-    paths: list[str], root: Path, added: list[str] | None = None
-) -> list[GateResult]:
+def check_record_immutability(paths: list[str], root: Path, added: list[str] | None = None) -> list[GateResult]:
     """An accepted decision is corrected by adding a record, not by editing one.
 
     `decisions/README.md` has always said "Never delete one; supersede it", and
@@ -783,7 +781,7 @@ def check_blueprint(paths: list[str], root: Path) -> list[GateResult]:
         group, project = m.group(1), m.group(2)
         if not project:
             # A group-level input (its tools.yaml) changes every sister's page.
-            if p[len(f"groups/{group}/"):] in bp.GROUP_INPUTS:
+            if p[len(f"groups/{group}/") :] in bp.GROUP_INPUTS:
                 for spec_home in sorted((root / "groups" / group / "projects").glob("*/kg/graph.json")):
                     if bp.has_blueprint(spec_home.parents[1]):
                         reached.setdefault((group, spec_home.parents[1].name), p)
@@ -791,7 +789,7 @@ def check_blueprint(paths: list[str], root: Path) -> list[GateResult]:
         project_dir = root / "groups" / group / "projects" / project
         if not bp.has_blueprint(project_dir):
             continue
-        inner = p[len(f"groups/{group}/projects/{project}/"):]
+        inner = p[len(f"groups/{group}/projects/{project}/") :]
         try:
             page = bp.output_path(project_dir).relative_to(project_dir).as_posix()
         except Exception:  # noqa: BLE001 — a spec that does not parse is judged below
@@ -811,7 +809,9 @@ def check_blueprint(paths: list[str], root: Path) -> list[GateResult]:
         if result.state != "current":
             out.append(
                 GateResult(
-                    "deny", label, rel,
+                    "deny",
+                    label,
+                    rel,
                     f"stale against {why} — {result.message}; the page lands with the change it describes",
                 )
             )

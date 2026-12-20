@@ -39,10 +39,12 @@ POLICY = load_policy(REPO_ROOT)
 #: stop covering `**/*.sql`, or `impact_required` should be consulted first, is
 #: a policy decision and not a test's to make. What the freeze buys is that a
 #: *new* impact rule cannot silently join this list.
-KNOWN_UNREACHABLE_IMPACT_RULES = frozenset({
-    "**/transform/models/**/*.sql",
-    "**/transform/macros/**/*.sql",
-})
+KNOWN_UNREACHABLE_IMPACT_RULES = frozenset(
+    {
+        "**/transform/models/**/*.sql",
+        "**/transform/macros/**/*.sql",
+    }
+)
 
 
 def _path_matching(pattern: str) -> str:
@@ -134,8 +136,7 @@ def test_every_exception_still_exempts_something(pattern: str) -> None:
     path = _path_matching(pattern)
     result = check_path(path, REPO_ROOT)
     assert result.rule == "denylist_except", (
-        f"denylist_except pattern {pattern!r} exempts nothing: {path!r} came "
-        f"back via {result.rule!r}."
+        f"denylist_except pattern {pattern!r} exempts nothing: {path!r} came back via {result.rule!r}."
     )
 
 
