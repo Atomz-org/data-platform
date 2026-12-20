@@ -79,11 +79,8 @@ def test_impact_required_warns_rather_than_blocks(tmp_path: Path) -> None:
     """Changing a model is allowed; doing it without reporting the blast radius
     is what the gate wants to catch.
 
-    Written against a policy of its own rather than the repository's, because
-    the repository's `autoMergeAllowlist` currently contains `**/*.sql` and the
-    allowlist is checked first — so no model file reaches this rule. That is a
-    live contradiction between two sections of `gate.yaml` and a decision about
-    workflow, not something a test should quietly assert away.
+    Written against a policy of its own so the rule is exercised alone; the
+    repository's own policy is pinned by the next test.
     """
     (tmp_path / "gate.yaml").write_text(
         "version: 1\nimpact_required:\n  - '**/transform/models/**/*.sql'\n", encoding="utf-8"
@@ -93,14 +90,36 @@ def test_impact_required_warns_rather_than_blocks(tmp_path: Path) -> None:
     assert "impact" in r.message
 
 
-def test_the_allowlist_outranks_impact_required(tmp_path: Path) -> None:
-    """Pinning the precedence, because it is what makes the contradiction above
-    invisible: a broad allowlist entry silently disables a narrow impact rule."""
+def test_impact_required_outranks_the_allowlist(tmp_path: Path) -> None:
+    """A broad allowlist entry must not silently disable a narrow impact rule.
+
+    The order was the other way round, and `**/*.sql` on the allowlist answered
+    `allow` for every dbt model, so the hook never printed a blast radius and
+    the commit gate never computed one (I-0001). A path on both lists warns.
+    """
     (tmp_path / "gate.yaml").write_text(
         "version: 1\nautoMergeAllowlist:\n  - '**/*.sql'\nimpact_required:\n  - '**/transform/models/**/*.sql'\n",
         encoding="utf-8",
     )
-    assert check_path("g/p/transform/models/m.sql", tmp_path).verdict == "allow"
+    r = check_path("g/p/transform/models/m.sql", tmp_path)
+    assert (r.verdict, r.rule) == ("warn", "impact_required:**/transform/models/**/*.sql")
+    assert check_path("g/p/analysis/scratch.sql", tmp_path).rule == "allowlist:**/*.sql"
+
+
+def test_a_real_model_and_macro_in_this_repository_warn() -> None:
+    """The repository's own policy, on the shapes real paths take.
+
+    The macro sits directly in `macros/`, which is where most of this repo's
+    macros are: `**/transform/macros/**/*.sql` matched none of them until an
+    inner `/**/` was allowed to match zero directories.
+    """
+    model = "groups/acme/projects/acme-us/transform/models/marts/fct_revenue.sql"
+    macro = "groups/acme/projects/acme-us/transform/macros/cents_to_dollars.sql"
+    nested = "groups/acme/projects/acme-us/transform/macros/utils/x.sql"
+    top = "groups/acme/projects/acme-us/transform/models/top_level.sql"
+    for p in (model, macro, nested, top):
+        r = check_path(p, ROOT, in_project=True)
+        assert r.verdict == "warn" and r.rule.startswith("impact_required:"), (p, r)
 
 
 def test_env_example_is_the_one_documented_exception() -> None:
