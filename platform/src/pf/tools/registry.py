@@ -47,6 +47,8 @@ ENTRY_POINT_GROUP = "pf.tools"
 #: dotted strings, so nothing heavy is needed to describe it.
 BUILTIN_MODULES: tuple[str, ...] = (
     "pf.tools.evidence",
+    "pf.tools.dora",
+    "pf.tools.gdpr",
     "pf.tools.okf",
     "pf.tools.elementary",
     "pf.tools.expectations",
