@@ -24,7 +24,7 @@ decision, and edge labels are the condition under which that path is taken.
 
 ## 0. The fleet — what wakes on what
 
-Twenty-three workflows. Nothing here runs "the build"; each answers one question,
+Twenty-seven workflows. Nothing here runs "the build"; each answers one question,
 and most sleep through any given change.
 
 ```mermaid
@@ -353,3 +353,28 @@ flowchart TD
 This workflow is why that command exists in its sandbox. The file must sit at
 exactly this path and the job must carry exactly this name — GitHub looks it up
 by both.
+
+## 13. `nightly.yml` and `workflows-awake.yml` — a schedule that cannot switch a PR check off
+
+GitHub disables a workflow with a `schedule:` after 60 days without repository
+activity, and then it runs for no event at all. So the workflows that guard
+pull requests have no schedule; one dispatcher holds the clock, and a workflow
+that cannot be disabled re-enables whatever GitHub switched off.
+
+```mermaid
+flowchart LR
+  CRON["nightly.yml - the only schedule for PR-guarding workflows"] --> AWAKE1["re-enable anything disabled_inactivity"]
+  CRON -->|"02:00"| DORA["dora.yml"]
+  CRON -->|"06:17"| BOT["bot-findings.yml + loop-observations.yml"]
+  CRON -->|"07:00"| PINS["vendor-pins.yml"]
+  CRON -->|"07:23"| GOV["ai-governance.yml"]
+  PR["every pull request and every merge"] --> AWAKE2["workflows-awake.yml - no schedule, so never disabled"]
+  AWAKE2 -->|"re-enables"| CRON
+  AWAKE2 -->|"re-enables"| ONLY["vendor-sync.yml, issue-hygiene.yml - schedule-only"]
+```
+
+**Worked example.** `main` sits still for 60 days and GitHub disables
+`nightly.yml` and `vendor-sync.yml`. The next pull request still gets its ASQAV
+report, because `ai-governance.yml` has no schedule to lose. That pull request
+also starts `workflows-awake.yml`, which re-enables both and leaves a warning
+naming them. The nightly runs resume the same night.

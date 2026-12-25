@@ -22,8 +22,12 @@
 name: loop observations
 
 on:
-  schedule:
-    - cron: "17 6 * * *"        # daily, off the top of the hour
+  # No `schedule:` here, on purpose. The nightly run is dispatched by
+  # nightly.yml at 06:17 UTC. GitHub disables a workflow that has a schedule
+  # after 60 days without repository activity, and a disabled workflow runs
+  # for no event at all — pull requests included. That is how the ASQAV scan
+  # (ai-governance.yml) skipped every pull request from 12 to 20 Dec 2026.
+  # platform/tests/gate/test_workflow_schedules.py keeps a schedule out.
   push:
     branches: [main]            # observations refresh when the platform changes
     paths:

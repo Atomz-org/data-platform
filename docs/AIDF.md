@@ -267,7 +267,7 @@ and its audit reports `not_applicable`, with the reason printed, never `pass`.
 
 | job | when | does |
 |---|---|---|
-| `supply-chain` | nightly 02:00 UTC · dispatch · pull requests touching `uv.lock`, `pyproject.toml`, `**/governance/aidf.yaml`, `pf/aidf/**` | Trivy SBOM + scan, then `pf dora audit` for every entity; exit 1 blocks the PR on a fixable Critical/High past its window |
+| `supply-chain` | nightly 02:00 UTC (dispatched by `nightly.yml`, so with `--live`) · dispatch · pull requests touching `uv.lock`, `pyproject.toml`, `**/governance/aidf.yaml`, `pf/aidf/**` | Trivy SBOM + scan, then `pf dora audit` for every entity; exit 1 blocks the PR on a fixable Critical/High past its window |
 | `infrastructure` | nightly · dispatch, never on a pull request | `uv tool install prowler`; one independent scan per credential that is present — AWS, GCP, Kubernetes, Cloudflare (Prowler for the edge plus `pf dora r2` for the buckets), GitHub — then one `pf dora audit` over every scan that produced output |
 
 Each scan in `infrastructure` is switched on by its own credential and runs

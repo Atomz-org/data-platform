@@ -1,7 +1,7 @@
 # CI — what runs when you open a pull request
 
 Open a pull request here and thirty-odd checks appear. That looks like one
-enormous build. It is not: it is **twenty-three small workflows, each asking one
+enormous build. It is not: it is **twenty-seven small workflows, each asking one
 question**, and most of them stay asleep for any given change.
 
 This page is how to read that list — what wakes up, why, and what to run on your
@@ -114,16 +114,28 @@ project has drifted behind a change to the scaffold.
 | `PR impact report` | what does this change reach? Posts one comment, edited in place, and fails the check if the verdict is a block |
 | `bot findings` | turns each review finding into an issue on the findings board, so it outlives the pull request |
 | `Vendor pins` | does every pinned submodule still resolve — remote reachable, commit still fetchable |
+| `workflows awake` | did GitHub disable any workflow for inactivity? Re-enables it (never one a person disabled) and warns, naming it |
 
 ### 4. Scheduled, or on demand
 
+Only two kinds of workflow carry a `schedule:`. GitHub disables a scheduled
+workflow once a public repository has gone 60 days without activity, and a
+workflow disabled that way runs for **no** event — its pull request checks
+included. That silenced the ASQAV scan on every pull request from 12 to 20
+December 2026. So a workflow that guards pull requests or pushes has no
+schedule; `nightly` dispatches its nightly run, and `workflows awake`
+re-enables anything GitHub switched off. `test_workflow_schedules.py` holds
+both rules.
+
 | workflow | when | does |
 |---|---|---|
+| `nightly` | daily 02:00, 06:17, 07:00, 07:23 | dispatches the five below at those times; re-enables what GitHub disabled for inactivity |
 | `Vendor sync` | daily 01:00 | fetches upstreams, opens a PR. Never approves — approval means a human read the diff |
-| `loop observations` | daily 06:17, and pushes to main | runs the loops over every project and files each observation as an issue |
-| `bot findings` | also daily 06:17 | sweeps for findings the event triggers missed |
-| `Vendor pins` | also daily 07:00 | a pin can rot without anyone touching the repo |
-| `AI governance` | also daily 07:23 | the same, for the chain and the anchor |
+| `loop observations` | daily 06:17 via `nightly`, and pushes to main | runs the loops over every project and files each observation as an issue |
+| `bot findings` | also daily 06:17, via `nightly` | sweeps for findings the event triggers missed |
+| `Vendor pins` | also daily 07:00, via `nightly` | a pin can rot without anyone touching the repo |
+| `AI governance` | also daily 07:23, via `nightly` | the same, for the chain and the anchor |
+| `DORA compliance` | daily 02:00, via `nightly` | the SBOM, the patch window and the entity audits, with `--live` |
 | `Claude review` | add the `claude-review` label | read-only review of judgement calls a rule cannot make |
 | `Claude` | mention `@claude` | implements what an issue or comment asks, on a branch it pushes |
 | `Copilot setup steps` | Copilot's agent, before it starts | installs `pf`, the hooks and the suite in its sandbox |
