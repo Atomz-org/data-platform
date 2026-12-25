@@ -564,3 +564,66 @@ def test_real_github_finding_lands_on_article_9(repo: Path, tmp_path: Path) -> N
     rep = run_audit(repo, "g", "p", ocsf=[f], run_tools=False, today=TODAY)
     iam = _check(rep, "dora-9-iam")
     assert iam.status == "fail" and "organization_members_mfa_required" in iam.detail
+
+
+# ------------------------------------------ the dlt runtime's own evidence --
+
+def _dlt_entity(repo: Path, *, enabled: bool, dora: dict | None = None) -> Path:
+    """A project that loads one dlt source (`stripe`), with or without the
+    `dora` tool, and with the register `dora` declares."""
+    pdir = repo / "groups" / "g" / "projects" / "p"
+    (pdir / "contracts").mkdir(exist_ok=True)
+    (pdir / "contracts" / "annotations.yaml").write_text(yaml.safe_dump({"resources": [
+        {"resource": "charges", "concept": "Payment", "source": "stripe", "roles": {"id": "natural_key"}}]}))
+    if enabled:
+        (repo / "groups" / "g" / "tools.yaml").write_text(yaml.safe_dump({"tools": {"dora": {"enabled": True}}}))
+    if dora is not None:
+        (pdir / "governance" / "dora.yaml").write_text(yaml.safe_dump(dora))
+    return pdir
+
+
+DLT_CHECKS = ("dora-9-dlt-runtime", "dora-12-dlt-restore-drill", "dora-17-dlt-incidents", "dora-28-dlt-register")
+
+
+def test_dlt_checks_do_not_apply_to_an_entity_without_dlt(repo: Path) -> None:
+    rep = run_audit(repo, "g", "p", run_tools=False, today=TODAY, record=False)
+    assert {_check(rep, c).status for c in DLT_CHECKS} == {"not_applicable"}
+    assert rep.tools["pf tool dora"] == "skipped (no dlt source)"
+    assert _check(rep, "dora-28-vendor-registry").status == "pass", "the article's other checks still judge"
+
+
+def test_dlt_sources_without_the_dora_tool_are_unverified_not_pass(repo: Path) -> None:
+    _dlt_entity(repo, enabled=False)
+    rep = run_audit(repo, "g", "p", run_tools=False, today=TODAY, record=False)
+    reg = _check(rep, "dora-28-dlt-register")
+    assert reg.status == "unverified" and "off in tools.yaml" in reg.detail
+    assert {_check(rep, c).status for c in DLT_CHECKS} == {"unverified"}
+    assert "1 dlt source(s) unregistered" in rep.tools["pf tool dora"]
+
+
+def test_the_matrix_reads_pf_tool_dora_check(repo: Path) -> None:
+    """A complete register passes Art. 28 and no bypass passes Art. 9; no
+    drill and no recorded run are gaps on Art. 12 and 17. A stale register row
+    then fails Art. 28 — the same verdicts `pf tool dora check` gives."""
+    provider = {"provider": "Stripe Payments Europe Ltd", "service": "payments API", "criticality": "important",
+                "data_location": "IE", "exit_strategy": "replay from settlement files"}
+    _dlt_entity(repo, enabled=True, dora={"entity": "529900T8BM49AURSDO55", "providers": {"stripe": provider}})
+    rep = run_audit(repo, "g", "p", run_tools=False, today=TODAY, record=False)
+    assert _check(rep, "dora-28-dlt-register").status == "pass"
+    assert _check(rep, "dora-28-dlt-register").counts == {"pass": 2}, "dora:entity and dora:provider:stripe"
+    assert _check(rep, "dora-9-dlt-runtime").status == "pass"
+    assert _check(rep, "dora-12-dlt-restore-drill").status == "unverified"
+    assert "no restore drill recorded" in _check(rep, "dora-12-dlt-restore-drill").detail
+    assert _check(rep, "dora-17-dlt-incidents").status == "unverified"
+
+    _dlt_entity(repo, enabled=True, dora={"entity": "529900T8BM49AURSDO55",
+                                          "providers": {"stripe": provider, "gone": provider}})
+    stale = _check(run_audit(repo, "g", "p", run_tools=False, today=TODAY, record=False), "dora-28-dlt-register")
+    assert stale.status == "fail" and "dora:provider:gone" in stale.detail
+
+
+def test_a_missing_dora_declaration_fails_every_dlt_check(repo: Path) -> None:
+    _dlt_entity(repo, enabled=True)
+    rep = run_audit(repo, "g", "p", run_tools=False, today=TODAY, record=False)
+    assert {_check(rep, c).status for c in DLT_CHECKS} == {"fail"}
+    assert "dora:declared" in _check(rep, "dora-9-dlt-runtime").detail

@@ -130,3 +130,15 @@ def test_viz_standards_is_wired_end_to_end():
     assert "viz-standards" in registered()
     assert "## viz-standards" in catalogue()
     assert "viz-standards" in (TOOLKITS / "ROUTING.md").read_text(encoding="utf-8")
+
+
+def test_find_source_reads_the_pinned_verified_sources():
+    """Tier one of the ladder is a maintained source, read from the pin — so the
+    path the skill names must be one `.gitmodules` actually declares."""
+    skill = (TOOLKITS / "dlt-ingest" / "skills" / "find-source" / "SKILL.md").read_text()
+    assert "vendor/verified-sources/sources/" in skill
+    assert "path = vendor/verified-sources" in (ROOT / ".gitmodules").read_text()
+    pinned = ROOT / "vendor" / "verified-sources" / "sources"
+    if not pinned.is_dir():
+        pytest.skip("vendor/verified-sources not checked out")
+    assert any(pinned.glob("*_pipeline.py"))

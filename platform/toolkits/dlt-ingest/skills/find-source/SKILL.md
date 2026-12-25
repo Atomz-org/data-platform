@@ -9,7 +9,9 @@ stop at the first tier that fits.
 
 1. **Verified sources.** `dlt init <source> duckdb` pulls from dlt's maintained
    repo (stripe, salesforce, hubspot, github, notion, zendesk, sql_database,
-   filesystem, …). Check `registry/` first — it lists what this platform has used.
+   filesystem, …). Check `registry/` first — it lists what this platform has used —
+   then `ls vendor/verified-sources/sources/`, the pinned copy of that repo: read
+   `<name>/README.md` and `<name>_pipeline.py` there before writing anything.
 2. **OpenAPI spec.** If the API publishes one, `dlt-init-openapi <name> --url <spec>`
    generates a full `rest_api` source. This covers most of the long tail.
 3. **Hand-rolled `rest_api`.** Configure `client`, `resources`, `paginator` and

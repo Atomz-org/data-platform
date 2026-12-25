@@ -377,6 +377,165 @@ policies:
     # one of the framework's controls. Mapping it to AIR-RC-22 (a *risk*, not
     # a mitigation) would be the category error the catalogue exists to stop.
 
+  # ------------------------------------------- engines: dlt in, dbt through --
+  # Every property this file claims about a load is a property of
+  # `run_source`, and every property about a transformation is a property of
+  # the dbt project. Code that writes rows any other way escapes all of them
+  # at once — including the GDPR and DORA handling below — so these two are
+  # the floor the regulation-specific policies stand on.
+  - id: ingest-goes-through-dlt
+    intent: >
+      Rows enter a warehouse through a dlt resource run by the platform runtime
+      and nowhere else. A hand-built `dlt.pipeline(...)`, an INSERT or a
+      `to_sql` has no schema contract, no annotation, no write window, and none
+      of the pseudonymisation, retries or run records the runtime applies.
+    applies_to: {artifact_glob: "groups/*/projects/*/src/**"}
+    constraint: engine_bound
+    params: {engine: dlt, via: pf.runtime.dlt_runtime.run_source}
+    severity: warning
+    enforced_by: [pf.runtime.engines:scan_project]
+    evidence: [pf engines]
+    controls: [AIR-PREV-6, AIR-DET-13]
+
+  - id: transform-goes-through-dbt
+    intent: >
+      A table derived from other tables is a dbt model. A CREATE TABLE AS in a
+      Python script or a loose .sql file has no lineage, so no blast radius, no
+      tests and no place in the semantic layer — and an erasure that walks the
+      dbt manifest cannot find the copies it holds.
+    applies_to: {artifact_glob: "groups/*/projects/*/**"}
+    constraint: engine_bound
+    params: {engine: dbt, via: transform/models}
+    severity: warning
+    enforced_by: [pf.runtime.engines:scan_project]
+    evidence: [pf engines]
+    controls: [AIR-PREV-6, AIR-DET-13]
+
+  # ----------------------------------------------------- GDPR (pf.tools.gdpr) --
+  # Scoped to `governance/gdpr.yaml`, which exists only where the `gdpr` tool
+  # was enabled: acme-us is not bound by GDPR, and a platform-wide rule would
+  # say it is. Regulation (EU) 2016/679.
+  - id: gdpr-processing-is-recorded
+    intent: >
+      Every dlt resource carrying a pii_* role has a declared purpose, an
+      Art. 6(1) lawful basis and a retention period, and the controller is
+      named (Art. 30(1)). The record is generated from those declarations and
+      the annotations, so a new PII column cannot land without appearing in it.
+    applies_to: {artifact_glob: "**/governance/gdpr.yaml"}
+    constraint: processing_recorded
+    severity: error
+    enforced_by: [pf.tools.gdpr:check_project, pf.tools.gdpr:render_ropa]
+    evidence: [pf tool gdpr check, governance/ropa.md]
+    controls: [AIR-PREV-7, AIR-DET-13]
+
+  - id: gdpr-pii-pseudonymised-at-ingest
+    intent: >
+      PII is pseudonymised before dlt normalises it — keyed HMAC, key outside
+      the warehouse — and dlt's own copies (completed load packages, the merge
+      staging dataset) are cleared after each load. A raw value that never
+      lands is a value no erasure has to find (Art. 25, 32).
+    applies_to: {artifact_glob: "**/governance/gdpr.yaml"}
+    constraint: pseudonymised_at_ingest
+    severity: error
+    enforced_by: [pf.runtime.compliance:prepare_source, pf.runtime.compliance:dlt_environment]
+    evidence: [pf tool gdpr check]
+    controls: [AIR-DET-1, AIR-PREV-6]
+
+  - id: gdpr-erasure-reaches-every-copy
+    intent: >
+      An erasure deletes the subject from the raw tables and from every
+      materialised dbt node whose column meta carries a PII role — incremental
+      models and snapshots keep rows a raw delete cannot reach — and refuses to
+      run when no manifest says where those are. The audit record names the
+      request, never the identifier (Art. 17, 5(2)).
+    applies_to: {artifact_glob: "**/governance/gdpr.yaml"}
+    constraint: erasure_complete
+    severity: error
+    enforced_by: [pf.tools.gdpr:erasure_plan, pf.tools.gdpr:apply_erasure]
+    evidence: [pf tool gdpr erase, pf provenance verify]
+    controls: [AIR-DET-1, AIR-DET-21]
+
+  - id: gdpr-storage-is-limited
+    intent: >
+      Rows older than their activity's retention are purged from raw and
+      derived tables alike. A retention period with no event_time column to age
+      rows by is a finding, not a policy (Art. 5(1)(e)).
+    applies_to: {artifact_glob: "**/governance/gdpr.yaml"}
+    constraint: retention_enforced
+    severity: warning
+    enforced_by: [pf.tools.gdpr:retention_plan, pf.tools.gdpr:apply_retention]
+    evidence: [pf tool gdpr retention]
+    controls: [AIR-PREV-6, AIR-PREV-7]
+
+  - id: gdpr-transfers-stay-in-residency
+    intent: >
+      The warehouse region is declared and inside the permitted set. A region
+      added to that set is a written decision that an adequacy decision or SCCs
+      cover it, not a default (Chapter V).
+    applies_to: {artifact_glob: "**/governance/gdpr.yaml"}
+    constraint: residency_in_bounds
+    severity: error
+    enforced_by: [pf.tools.gdpr:check_project]
+    evidence: [pf tool gdpr check]
+    controls: [AIR-PREV-7]
+
+  # ----------------------------------------------------- DORA (pf.tools.dora) --
+  # Scoped to `governance/dora.yaml`: DORA binds financial entities, not every
+  # project. Regulation (EU) 2022/2554.
+  - id: dora-ict-providers-are-registered
+    intent: >
+      Every dlt source is an ICT third-party service and appears in the
+      register of information with its provider, service and criticality; one
+      supporting a critical or important function also has a data location and
+      an exit strategy (Art. 28(3), 28(8)). The register is generated from the
+      annotations, so a source cannot be added without a row.
+    applies_to: {artifact_glob: "**/governance/dora.yaml"}
+    constraint: providers_registered
+    severity: error
+    enforced_by: [pf.tools.dora:check_project, pf.tools.dora:render_register]
+    evidence: [pf tool dora check, governance/dora-register.md]
+    controls: [AIR-PREV-7]
+
+  - id: dora-loads-fail-closed
+    intent: >
+      dlt's HTTP client runs with declared retries, back-off and timeouts, and
+      a terminally failed load job fails the run rather than committing a
+      partial load. Set from the environment, which outranks a project's
+      .dlt/config.toml, so a config edit cannot switch it off (Art. 9, 10).
+    applies_to: {artifact_glob: "**/governance/dora.yaml"}
+    constraint: resilience_pinned
+    severity: error
+    enforced_by: [pf.runtime.compliance:dlt_environment]
+    evidence: [pytest platform/tests]
+    controls: [AIR-PREV-8]
+
+  - id: dora-incidents-are-recorded-and-classified
+    intent: >
+      Every dlt run, ok or failed, is recorded; incidents are derived from those
+      records as failure streaks and classified against the declared threshold
+      and the source's criticality. "Major" stays a human decision — the
+      criteria include clients and economic impact, which a pipeline cannot see
+      (Art. 17, 18; Delegated Regulation (EU) 2024/1772).
+    applies_to: {artifact_glob: "**/governance/dora.yaml"}
+    constraint: incidents_classified
+    severity: error
+    enforced_by: [pf.runtime.compliance:record_run, pf.tools.dora:classify_incidents]
+    evidence: [pf tool dora incidents]
+    controls: [AIR-DET-4, AIR-DET-9]
+
+  - id: dora-recovery-is-tested
+    intent: >
+      Each pipeline's state and schemas can be restored from the destination
+      into an empty working directory within the declared RTO, and that has
+      been shown within the last year for critical or important functions
+      (Art. 11, 12, 24, 25).
+    applies_to: {artifact_glob: "**/governance/dora.yaml"}
+    constraint: recovery_tested
+    severity: warning
+    enforced_by: [pf.tools.dora:restore_drill]
+    evidence: [pf tool dora drill]
+    controls: [AIR-PREV-5]
+
 # Evidence kinds the chain may reference. An evidence entry naming something not
 # listed here is itself a finding — that is how the chain stays honest.
 evidence_kinds:
@@ -405,3 +564,14 @@ evidence_kinds:
   # The dev-serving guardrails are proved by tests that spawn a real server and
   # try to break in — re-derived on every run, storing nothing.
   - {id: "pytest platform/tests", produces: dev-serving guardrail verdicts, durable: false}
+  # The dlt/dbt engine scan and the GDPR/DORA tools. The generated register and
+  # record are durable because they are committed; every check is re-derived.
+  - {id: "pf engines", produces: writes that bypass dlt or dbt, durable: false}
+  - {id: "pf tool gdpr check", produces: GDPR declaration findings, durable: false}
+  - {id: "governance/ropa.md", produces: Art. 30 record of processing, durable: true}
+  - {id: "pf tool gdpr erase", produces: erasure plan or execution, durable: false}
+  - {id: "pf tool gdpr retention", produces: expired rows, durable: false}
+  - {id: "pf tool dora check", produces: DORA declaration findings, durable: false}
+  - {id: "governance/dora-register.md", produces: Art. 28 register of information, durable: true}
+  - {id: "pf tool dora incidents", produces: derived incident register, durable: false}
+  - {id: "pf tool dora drill", produces: restore drill results, durable: true}

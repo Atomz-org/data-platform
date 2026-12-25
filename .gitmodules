@@ -8,7 +8,7 @@
 	branch = main
 [submodule "vendor/dlthub-ai-workbench"]
 	path = vendor/dlthub-ai-workbench
-	url = https://github.com/dlt-hub/dlthub-ai-workbench
+	url = https://github.com/dlt-hub/dlthub-ai-harness
 	branch = master
 	shallow = true
 [submodule "vendor/dbt-agent-skills"]
@@ -115,4 +115,19 @@
 	path = vendor/prowler
 	url = https://github.com/Atomz-org/prowler.git
 	branch = master
+	shallow = true
+[submodule "vendor/dlt"]
+	path = vendor/dlt
+	url = https://github.com/dlt-hub/dlt
+	branch = devel
+	shallow = true
+[submodule "vendor/verified-sources"]
+	path = vendor/verified-sources
+	url = https://github.com/dlt-hub/verified-sources
+	branch = master
+	shallow = true
+[submodule "vendor/dlthub-github-minimal"]
+	path = vendor/dlthub-github-minimal
+	url = https://github.com/dlt-hub/dlthub-github-minimal
+	branch = main
 	shallow = true

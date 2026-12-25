@@ -1719,6 +1719,37 @@ def cmd_gen_staging(group: str, project: str, overwrite: bool = typer.Option(Fal
     console.print(f"[green]✓[/] {len(written)} file(s)")
 
 
+@app.command("engines")
+def cmd_engines(
+    group: str = typer.Argument(""),
+    project: str = typer.Argument(""),
+    strict: bool = typer.Option(False, "--strict", help="exit 1 on any finding"),
+) -> None:
+    """Writes that bypass dlt (ingest) or dbt (transformation).
+
+    Backs the `ingest-goes-through-dlt` and `transform-goes-through-dbt`
+    policies. Warning-level by default: `--strict` makes a finding fatal.
+    """
+    from pf.runtime.engines import scan_project
+
+    targets = [(g, p, d) for g, p, d in all_projects()
+               if (not group or g == group) and (not project or p == project)]
+    total = 0
+    for g, p, d in targets:
+        found = scan_project(d)
+        total += len(found)
+        if not found:
+            console.print(f"[green]✓[/] {g}/{p}")
+            continue
+        console.print(f"[yellow]![/] {g}/{p}  {len(found)} finding(s)")
+        for f in found:
+            console.print(f"    {escape(f.path)}:{f.line}  [yellow]{f.kind}[/]  [dim]{escape(f.advice)}[/]")
+    if total:
+        console.print("[dim]exempt a line with `# pf: engine-exempt <reason>` "
+                      "only when the reason is real[/]")
+    raise typer.Exit(1 if strict and total else 0)
+
+
 @app.command()
 def seed(group: str, project: str) -> None:
     """Run the project's pipelines and dbt build, then rebuild graph + card."""
