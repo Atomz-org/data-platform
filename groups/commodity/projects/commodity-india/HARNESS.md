@@ -117,9 +117,10 @@ A commit may touch at most **12 files** (`maxFiles`) and is blocked at severity 
 
 Repository-wide, whatever the change touches:
 
-- `ai-governance` (every pull request · daily): `provenance`, `anchor`, `compliance-scan`, `air-baseline`, `runtime-governance`
+- `ai-governance` (every pull request): `provenance`, `anchor`, `compliance-scan`, `air-baseline`, `runtime-governance`
 - `claude-review` (every pull request): `review`
 - `pr-report` (every pull request): `report`
+- `workflows-awake` (every pull request): `awake`
 - `agent-context` (every pull request): entry points, memory and test indexes, repo map, guide and these maps are current
 
 Only when platform paths change: `copilot-setup-steps`, `dora`, `platform-tests`, `platform`, `vendor-pins`.
