@@ -207,6 +207,81 @@ class _Inputs:
         self.tools: dict[str, str] = {}
         self.files: dict[str, str] = {}
         self.prowler_note = ""
+        #: `pf tool dora check` for the entity: "none" (loads no dlt source),
+        #: "off" (it does, and `dora` is not enabled), "error" or "ran".
+        self.dlt_state = "none"
+        self.dlt_error = ""
+        self.dlt: list[Any] = []
+
+
+def _gather_dlt(root: Path, cfg: AidfConfig, inputs: _Inputs) -> None:
+    """The dlt runtime's own DORA checks, run once for the whole audit.
+
+    The infrastructure scans evidence the clouds; these evidence the data
+    feeds — the register of the providers behind each dlt source (Art. 28), the
+    run record its incidents are classified from (Art. 17), the restore drill
+    (Art. 12) and that no run bypassed the runtime (Art. 9). Read through the
+    tool, never re-derived here, so `pf tool dora check` and the matrix can
+    never disagree.
+    """
+    from pf.tools import dora as dlt_dora
+    from pf.tools.config import enabled_names
+
+    pdir = root / "groups" / cfg.group / "projects" / cfg.project
+    try:
+        sources = dlt_dora.sources_of(pdir)
+        on = "dora" in enabled_names(root, cfg.group, cfg.project)
+        if not sources and not on:
+            inputs.tools["pf tool dora"] = "skipped (no dlt source)"
+            return
+        if not on:
+            inputs.dlt_state = "off"
+            inputs.tools["pf tool dora"] = f"not enabled ({len(sources)} dlt source(s) unregistered)"
+            return
+        inputs.dlt = dlt_dora.check_project(pdir, cfg.group, cfg.project)
+        inputs.dlt_state = "ran"
+        inputs.tools["pf tool dora"] = f"ran ({len(inputs.dlt)} checks)"
+    except Exception as exc:  # noqa: BLE001 — an unreadable declaration is a finding, not a crash
+        inputs.dlt_state = "error"
+        inputs.dlt_error = f"{type(exc).__name__}: {exc}"[:200]
+        inputs.tools["pf tool dora"] = "error"
+
+
+#: `pf.checks` statuses as the matrix spells them. `unexercised` (the check
+#: had nothing to look at yet) is a gap, never a pass.
+_DLT_STATUS = {"pass": "pass", "fail": "fail", "unexercised": "unverified"}
+
+
+def _judge_dlt(check: Check, res: CheckResult, *, cfg: AidfConfig, inputs: _Inputs) -> None:
+    rel = f"groups/{cfg.group}/projects/{cfg.project}"
+    if inputs.dlt_state == "none":
+        res.status, res.detail = "not_applicable", "the entity loads no dlt source"
+        return
+    if inputs.dlt_state == "off":
+        res.detail = (
+            "dlt sources load but the `dora` tool is off in tools.yaml — enable it, and "
+            "`pf tool dora check` produces this evidence"
+        )
+        res.evidence = [f"{rel}/contracts/annotations.yaml"]
+        return
+    if inputs.dlt_state == "error":
+        res.detail = inputs.dlt_error
+        return
+    wanted = [str(p) for p in check.spec.get("checks", [])]
+
+    def named(name: str) -> bool:
+        return name == "dora:declared" or any(name == p or (p.endswith(":") and name.startswith(p)) for p in wanted)
+
+    hit = [c for c in inputs.dlt if named(c.name)]
+    res.evidence = [f"{rel}/governance/dora.yaml"]
+    if not hit:
+        res.detail = f"`pf tool dora check` produced none of {', '.join(wanted)}"
+        return
+    states = [_DLT_STATUS.get(c.status, "unverified") for c in hit]
+    res.counts = {s: states.count(s) for s in ("pass", "fail", "unverified") if s in states}
+    worst = "fail" if "fail" in states else "unverified" if "unverified" in states else "pass"
+    res.status = worst
+    res.detail = "; ".join(f"{c.name}: {c.evidence}" for c, s in zip(hit, states, strict=True) if s == worst)[:400]
 
 
 def _run_prowler(provider: str, cfg: AidfConfig, out_dir: Path, inputs: _Inputs) -> None:
@@ -321,6 +396,9 @@ def _judge(check: Check, *, root: Path, cfg: AidfConfig, inputs: _Inputs, live: 
         res.status = "pass" if val else "fail"
         res.detail = f"{key} = {val!r}" if val else f"{key} is not set in aidf.yaml"
         res.evidence = list(cfg.layers)
+
+    elif kind == "dlt":
+        _judge_dlt(check, res, cfg=cfg, inputs=inputs)
 
     elif kind == "workflow":
         wf = root / ".github" / "workflows" / str(check.spec.get("file", ""))
@@ -533,6 +611,9 @@ def run_audit(
         _run_trivy(scan_root or root, out_dir, cfg, inputs)
     else:
         inputs.tools.setdefault("trivy", "skipped")
+
+    if cfg.in_scope:
+        _gather_dlt(root, cfg, inputs)
 
     try:
         inputs.prov = prov_report(root)

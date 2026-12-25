@@ -9,7 +9,8 @@
     "declaration": "A value in the entity's resolved aidf.yaml that must be set.",
     "workflow": "A GitHub Actions workflow that must exist and carry the named step.",
     "air": "The entity's committed AI-control baseline (air.yaml) and its gate.",
-    "live_github": "Repository settings read through the GitHub API; only with --live and a token, otherwise `unverified`."
+    "live_github": "Repository settings read through the GitHub API; only with --live and a token, otherwise `unverified`.",
+    "dlt": "The dlt runtime's own checks for the entity (`pf tool dora check`), selected by name in `checks` (a name ending `:` is a prefix). `not_applicable` when the entity loads no dlt source; `unverified` when it does and the `dora` tool is off in tools.yaml, or when the check had nothing to look at yet."
   },
   "articles": [
     {
@@ -238,6 +239,14 @@
           "kind": "file",
           "path": "gate.yaml",
           "description": "The path gate denies credential files and generated artefacts to every agent in every session."
+        },
+        {
+          "id": "dora-9-dlt-runtime",
+          "kind": "dlt",
+          "checks": [
+            "dora:bypass"
+          ],
+          "description": "Every dlt run goes through the platform runtime, which fixes retries and fail-closed loads in the environment where a config edit cannot switch them off (pf engines finds a bypass)."
         }
       ]
     },
@@ -378,6 +387,15 @@
             ]
           },
           "description": "Every R2 bucket of the artefact store declares a lifecycle (retention) policy, so what is kept and for how long is written down (pf dora r2)."
+        },
+        {
+          "id": "dora-12-dlt-restore-drill",
+          "kind": "dlt",
+          "checks": [
+            "dora:targets",
+            "dora:drill"
+          ],
+          "description": "Pipeline state restores from the destination in a recorded drill against declared RTO and RPO, at least yearly for a critical or important function (pf tool dora drill)."
         }
       ]
     },
@@ -431,6 +449,14 @@
           "file": "bot-findings.yml",
           "contains": "issues",
           "description": "Review findings become tracked issues with priority, effort and an owner."
+        },
+        {
+          "id": "dora-17-dlt-incidents",
+          "kind": "dlt",
+          "checks": [
+            "dora:incidents"
+          ],
+          "description": "Every dlt run is recorded and its failure streaks are classified from that record against the source's criticality (pf tool dora incidents); whether a major incident was notified is not claimed."
         }
       ]
     },
@@ -492,6 +518,15 @@
           "file": "vendor-pins.yml",
           "contains": "vendor",
           "description": "Upstream drift against every pin is checked on a schedule."
+        },
+        {
+          "id": "dora-28-dlt-register",
+          "kind": "dlt",
+          "checks": [
+            "dora:entity",
+            "dora:provider:"
+          ],
+          "description": "The ICT provider behind every dlt source is in the register of information with its service and criticality, and a data location and exit strategy for a critical or important function (Art. 28(3), 28(8)); a stale row fails."
         }
       ]
     },

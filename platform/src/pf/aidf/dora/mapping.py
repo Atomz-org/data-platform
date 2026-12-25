@@ -17,7 +17,7 @@ from typing import Any
 MAPPINGS_FILE = Path(__file__).parents[1] / "data" / "mappings.json"
 
 CHECK_KINDS: tuple[str, ...] = (
-    "prowler", "trivy", "provenance", "file", "declaration", "workflow", "air", "live_github",
+    "prowler", "trivy", "provenance", "file", "declaration", "workflow", "air", "live_github", "dlt",
 )
 
 #: Prowler providers an entity may name. The four clouds carry the DORA
@@ -108,6 +108,8 @@ def validate_mapping(m: Mapping) -> list[str]:
                 problems.append(f"check {c.id}: kind workflow needs a file")
             if c.kind == "declaration" and not c.spec.get("key"):
                 problems.append(f"check {c.id}: kind declaration needs a key")
+            if c.kind == "dlt" and not c.spec.get("checks"):
+                problems.append(f"check {c.id}: kind dlt needs checks")
             if c.kind == "prowler" and not (c.spec.get("prefixes") or c.spec.get("compliance_keys")):
                 problems.append(f"check {c.id}: kind prowler needs prefixes or compliance_keys")
     return problems

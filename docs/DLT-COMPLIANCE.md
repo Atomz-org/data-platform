@@ -164,10 +164,30 @@ incidents: {major_after_minutes: 120}
 
 | Command | Article | Notes |
 |---|---|---|
-| `pf tool dora check` | 28 | LEI, a register row for every source and none for a source that is gone, exit strategy for critical/important, a restore drill within a year. |
+| `pf tool dora check` | 9, 12, 17, 28 | LEI, a register row for every source and none for a source that is gone, exit strategy for critical/important, a restore drill within a year, the run record incidents are classified from, no dlt run outside the runtime. |
 | `pf tool dora register [--csv PATH]` | 28(3) | Writes `governance/dora-register.md`: every dlt source, plus the warehouse as an ICT service. |
 | `pf tool dora incidents [--days N]` | 17, 18 | Failure streaks per pipeline, derived from `pipeline_runs` on every call — never stored. |
 | `pf tool dora drill` | 11, 12, 24, 25 | For each source, a fresh pipeline in an empty working directory runs `sync_destination()` and must recover state and schemas within the RTO. Recorded as evidence. |
+
+### In the entity's DORA matrix — `pf dora audit`
+
+`pf dora audit <group> <project>` (the entity-level evidence matrix,
+`docs/AIDF.md`) reads these checks through the `dlt` check kind, so the
+infrastructure scans and the data feeds land in one matrix:
+
+| Matrix check | Article | Reads |
+|---|---|---|
+| `dora-9-dlt-runtime` | 9 | `dora:bypass` |
+| `dora-12-dlt-restore-drill` | 12 | `dora:targets`, `dora:drill` |
+| `dora-17-dlt-incidents` | 17 | `dora:incidents` |
+| `dora-28-dlt-register` | 28 | `dora:entity`, `dora:provider:*` |
+
+An entity that loads no dlt source reads `not_applicable`; one that does with
+the `dora` tool off reads `unverified` — the matrix cannot pass evidence nobody
+produced. A missing `governance/dora.yaml` fails all four. `dora:incidents`
+passes once runs are recorded, even with a major-candidate open: Art. 17 asks
+that incidents be recorded and classified, and whether a major one was notified
+(Art. 19) is not something a run history can know.
 
 `incidents` labels a streak **major-candidate** when a critical or important
 source was down longer than `major_after_minutes`, and stops there. Whether it

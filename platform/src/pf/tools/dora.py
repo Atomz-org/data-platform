@@ -30,6 +30,7 @@ import csv
 import io
 import shutil
 import time
+from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -149,6 +150,30 @@ def check_project(project_dir: str | Path, group: str = "", project: str = "", d
                 "dora:drill",
                 f"last successful restore drill {age} day(s) ago"
                 + (f" — over {DRILL_MAX_AGE_DAYS} for a critical/important function" if stale else ""),
+            )
+        )
+
+    # Art. 17: an incident is recorded and classified. The record is the run
+    # history the runtime writes; the classification is derived from it on
+    # every call. Whether a major incident was *reported* (Art. 19) is not
+    # something a run history can know, so this never claims it.
+    recorded = _runs(root, group, project, "dlt")
+    if not recorded:
+        out.append(
+            unexercised("dora:incidents", "no dlt run recorded yet — the runtime records every run while `dora` is on")
+        )
+    else:
+        by = Counter(i.classification for i in classify_incidents(d, group, project))
+        tally = ", ".join(f"{by[k]} {k}" for k in ("major-candidate", "open", "minor") if by[k]) or "no failure streak"
+        out.append(
+            passed(
+                "dora:incidents",
+                f"{len(recorded)} run(s) recorded; {tally}"
+                + (
+                    " — assess each major-candidate against RTS 2024/1772; a major one is notified under Art. 19"
+                    if by["major-candidate"]
+                    else ""
+                ),
             )
         )
 

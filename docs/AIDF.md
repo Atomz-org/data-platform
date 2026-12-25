@@ -180,22 +180,26 @@ evidence it needs and what `unverified` means for it.
 | Art. 6 ICT risk framework | documented, reviewed | `air.yaml` baseline committed (air); `loop-constraints.md` present |
 | Art. 7 Systems & tools | reliable, resilient | CycloneDX SBOM (trivy); `vendor.lock.json` |
 | Art. 8 Identification | asset inventory | Prowler inventory/config checks; entity `kg/graph.json` |
-| Art. 9 Protection & prevention | IAM, MFA, encryption, network | Prowler IAM/KMS/secrets; Prowler security groups/VPC; `gate.yaml` denies credential paths |
+| Art. 9 Protection & prevention | IAM, MFA, encryption, network | Prowler IAM/KMS/secrets; Prowler security groups/VPC; `gate.yaml` denies credential paths; no dlt run bypasses the runtime (dlt) |
 | Art. 10 Detection | logging, alerting | Prowler CloudTrail/GuardDuty/…; `LOOP.md` monitors |
 | Art. 11 Response & recovery | backups, continuity | Prowler backup/versioning; provenance kill switch |
-| Art. 12 Backup & restoration | integrity-protected records | provenance chain integrity; anchor coverage |
+| Art. 12 Backup & restoration | integrity-protected records | provenance chain integrity; anchor coverage; dlt state restore drill against RTO/RPO (dlt) |
 | Art. 13 Learning | lessons, vulnerability intelligence | `.memory/MEMORY.md`; nightly Trivy scan |
 | Art. 14 Communication | channels | `groups/<g>/notify.yaml` |
-| Art. 17 Incident management | detect, record, notify | `loop-observations.yml`; `bot-findings.yml` |
+| Art. 17 Incident management | detect, record, notify | `loop-observations.yml`; `bot-findings.yml`; dlt runs recorded and failure streaks classified (dlt) |
 | Art. 24 Resilience testing | programme, independent, remediated | `platform-tests.yml` runs the suite; `ai-governance.yml` runs `pf provenance verify` |
 | Art. 25 Testing of tools | scans, reviews, penetration | `dora.yml` runs the audit; no fixable Critical/High past its window |
-| Art. 28 Third-party risk | register, due diligence | `pf/vendor/registry.yaml`; `vendor-pins.yml` drift check |
+| Art. 28 Third-party risk | register, due diligence | `pf/vendor/registry.yaml`; `vendor-pins.yml` drift check; the provider behind every dlt source registered (dlt) |
 | RTS Art. 10 Vulnerability & patch | risk-based windows | patch policy over the Trivy scan |
 | RTS Art. 16 Acquisition & development | secure SDLC, segregation | branch protection (live); pre-commit gate; `pf govern check` in CI |
 
 Statuses per check: `pass`, `fail`, `unverified` (the check could not run
 here — a tool missing, no scan, no ledger; never counted as a pass),
-`not_applicable` (declared out of scope with a reason and an owner). Overall:
+`not_applicable` (declared out of scope with a reason and an owner — or, for
+the `dlt` kind, an entity that loads no dlt source). The `dlt` kind reads
+`pf tool dora check` for the entity rather than re-deriving it, so the two
+never disagree; dlt sources with the `dora` tool off read `unverified`
+(`docs/DLT-COMPLIANCE.md`). Overall:
 `pass`, `pass_with_gaps`, `fail` (exit 1), `not_applicable`.
 
 ### Running it

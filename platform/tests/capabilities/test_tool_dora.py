@@ -109,6 +109,22 @@ def test_incidents_are_derived_from_failure_streaks(tmp_path) -> None:
     assert (minor.classification, minor.minutes) == ("minor", 20.0)
 
 
+def test_the_check_reports_incidents_without_claiming_they_were_notified(tmp_path) -> None:
+    """`dora:incidents` evidences Art. 17 (recorded and classified); it stays a
+    pass with a major-candidate open, because a run history cannot know
+    whether the Art. 19 notification went out — and says so in the detail."""
+    root, d, _ = project(tmp_path)
+    by = {c.name: c for c in tool.check_project(d, "g", "p")}
+    assert by["dora:incidents"].status == "unexercised", "no run recorded is a gap, not a pass"
+
+    t = datetime(2026, 12, 1, 8, tzinfo=UTC)
+    runs(root, (t, "ok"), (t + timedelta(minutes=10), "failed"), (t + timedelta(minutes=200), "ok"))
+    inc = {c.name: c for c in tool.check_project(d, "g", "p")}["dora:incidents"]
+    assert inc.status == "pass"
+    assert "3 run(s) recorded" in inc.evidence and "1 major-candidate" in inc.evidence
+    assert "Art. 19" in inc.evidence
+
+
 def test_an_open_streak_is_measured_to_now(tmp_path) -> None:
     root, d, _ = project(tmp_path)
     t = datetime(2026, 12, 1, 8, tzinfo=UTC)
