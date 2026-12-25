@@ -5,7 +5,7 @@ The patterns there are software-delivery loops; a data platform watches differen
 subjects — freshness, drift, metric coverage, index staleness.
 
 Run: `pf loop list [group project]` · `pf loop run <loop> <group> <project> [--notify]` · `pf loop run-all <group> <project>`
-Govern: `pf loop ladder` · `pf loop promote|demote|revert` · `pf loop proposals` · `pf loop memory` · `pf loop audit` · `pf loop sync` · `pf gate --paths <a,b>`
+Govern: `pf loop ladder` · `pf loop promote|demote|revert` · `pf loop proposals` · `pf loop memory` · `pf loop audit` · `pf loop sync` · `pf loop cost` · `pf gate --paths <a,b>`
 
 ## Autonomy ladder
 
@@ -54,6 +54,12 @@ platform suite runs the same check, so a loop added without its rows fails CI.
 
 Daily budget across all loops: **200,000 tokens**. The circuit breaker opens on
 depletion, or after 3 consecutive failures of the same loop.
+
+That figure is the default; a family's `budget.daily_tokens` in group.yaml is
+its own ceiling. `pf loop cost` says whether the ceiling holds the schedule:
+runs/day × projects × budget/run, priced at the routed model. A ceiling below
+that opens the breaker part-way through the day, and the loops scheduled
+after it are refused.
 
 ## Group overrides
 

@@ -21,7 +21,10 @@ Six of ten loops cost nothing: they are graph queries or deterministic
 audits, not model calls. That is the point of building the index — the cheapest
 agent work is the work an agent does not have to do.
 
-`pf loop sync` holds every row here to the registry and the routing table.
+`pf loop sync` holds every row here to the registry and the routing table;
+`pf loop cost` prices the four that are not free, per family, against that
+family's own `budget.daily_tokens` (this 200,000 is the default for a family
+whose group.yaml is silent).
 
 ## Why the Effort and Cache columns are not free choices
 

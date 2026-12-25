@@ -2368,6 +2368,72 @@ def cmd_loop_sync(
     raise typer.Exit(0 if report.ok(strict) else 1)
 
 
+@loop_app.command("cost")
+def cmd_loop_cost(
+    group: str = typer.Option("", "--group", help="one family, loop by loop"),
+    events_per_day: float = typer.Option(1.0, "--events-per-day", help="runs/day assumed for an event-driven loop"),
+    input_share: float = typer.Option(0.8, "--input-share", min=0.0, max=1.0, help="input share of a run's tokens"),
+    days: int = typer.Option(7, "--days", min=1, help="ledger window for actual spend"),
+    check: bool = typer.Option(False, "--check", help="exit 1 when a running family cannot afford its schedule"),
+    as_json: bool = typer.Option(False, "--json", help="the estimate as JSON"),
+) -> None:
+    """What each family's loops can spend in a day, against its budget.
+
+    A ceiling, not a forecast: every scheduled run spends its whole budget,
+    priced at the routed model. Above the family's `budget.daily_tokens` the
+    circuit breaker opens on spend part-way through the day, and the loops
+    scheduled after that are refused.
+    """
+    from pf.loops import cost as loop_cost
+
+    try:
+        costs = loop_cost.estimate(root(), group=group, events_per_day=events_per_day,
+                                   input_share=input_share, window_days=days)
+    except loop_config.LoopConfigError as exc:
+        console.print(f"[red]{exc}[/]")
+        raise typer.Exit(1) from None
+    failing = [c for c in costs if c.runs_loops and c.over_budget]
+    if as_json:
+        typer.echo(json.dumps([c.to_dict() for c in costs], indent=2))
+        raise typer.Exit(1 if check and failing else 0)
+
+    def verdict(c) -> str:
+        if not c.over_budget:
+            return "[green]fits[/]"
+        when = f"breaker opens ~{c.hours_until_breaker:.1f}h into the day"
+        return f"[red]{when}[/]" if c.runs_loops else f"[yellow]{when}, once active[/]"
+
+    if group:
+        c = costs[0]
+        t = Table("loop", "model", "cadence", "runs/day", "×", "budget/run", "ceiling/day", "$/day",
+                  f"actual/day ({days}d)", title=f"loop cost · {group}")
+        for lc in c.loops:
+            if not lc.token_budget:
+                continue
+            t.add_row(lc.loop, lc.model.removeprefix("claude-"), lc.cadence,
+                      f"{lc.runs_per_day:g}" + (" (assumed)" if lc.assumed else ""), str(lc.units),
+                      f"{lc.token_budget:,}", f"{lc.tokens_per_day:,}", f"{lc.usd_per_day:.2f}",
+                      f"{lc.actual_tokens_per_day:,.0f}")
+        console.print(t)
+        free = [lc.loop for lc in c.loops if not lc.token_budget]
+        if free:
+            console.print(f"[dim]{len(free)} loop(s) call no model: {', '.join(free)}[/]")
+        console.print(f"{c.tokens_per_day:,} tokens/day ceiling vs a {c.daily_budget:,} budget "
+                      f"(${c.usd_per_day:.2f}/day) — {verdict(c)}")
+    else:
+        t = Table("group", "lifecycle", "projects", "ceiling/day", "budget", "$/day", "$/30d",
+                  f"actual/day ({days}d)", "verdict", title="loop cost")
+        for c in costs:
+            t.add_row(c.group, _state(c.lifecycle), str(c.projects), f"{c.tokens_per_day:,}",
+                      f"{c.daily_budget:,}" if c.daily_budget else "none", f"{c.usd_per_day:.2f}",
+                      f"{c.usd_per_day * 30:.2f}", f"{c.actual_tokens_per_day:,.0f}", verdict(c))
+        console.print(t)
+    console.print(f"[dim]Assumes {input_share:.0%} input tokens, uncached, and "
+                  f"{events_per_day:g} run/day per project for an event-driven loop. Raise a family's "
+                  "`budget.daily_tokens` in group.yaml, or slow a loop in its loops.yaml.[/]")
+    raise typer.Exit(1 if check and failing else 0)
+
+
 @loop_app.command("reset")
 def cmd_loop_reset(
     loop: str, group: str, project: str, note: str = typer.Option("", help="why it is safe to resume")
