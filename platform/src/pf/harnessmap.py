@@ -1746,6 +1746,8 @@ def render_report(r: Report) -> str:
         [
             ["regenerate from the semantic layer", f"`pf report build {r.group} {r.project}`"],
             ["score it (errors exit 1)", f"`pf report audit {r.group} {r.project}`"],
+            ["check every page's numbers against MetricFlow (drift exits 1)",
+             f"`pf report equivalence {r.group} {r.project}`"],
             ["ask the same metrics a question", f'`pf ask {r.group} {r.project} "…"`'],
             ["extract, then serve", "`cd reporting && npm install && npm run sources && npm run dev`"],
             ["the dev server `pf ui` → Review embeds", f"{r.surface or 'unset'} — `{r.start or 'unset'}`"],

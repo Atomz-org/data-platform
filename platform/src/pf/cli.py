@@ -3678,6 +3678,45 @@ def cmd_report_audit(group: str, project: str) -> None:
     raise typer.Exit(1 if any(f.severity == "error" for f in findings) else 0)
 
 
+@report_app.command("equivalence")
+def cmd_report_equivalence(
+    group: str,
+    project: str,
+    metric: list[str] = typer.Option([], "--metric", "-m", help="only these metrics (repeatable)"),
+    strict: bool = typer.Option(False, "--strict", help="fail on a metric that could not be compared, too"),
+    as_json: bool = typer.Option(False, "--json", help="machine-readable report"),
+) -> None:
+    """Check every compiled report query returns what MetricFlow returns.
+
+    The report compiles metrics to SQL itself; MetricFlow reads the definition.
+    Each rendered metric is rolled to day grain the way its pages roll it and
+    compared day by day. Exits 1 on any mismatch (and, with --strict, on any
+    metric neither side could compute).
+    """
+    from pf.projections import equivalence
+
+    try:
+        r = equivalence.check(pdir(group, project), group, project, metrics=metric)
+    except equivalence.EquivalenceError as exc:
+        console.print(f"[red]✗[/] {exc}")
+        raise typer.Exit(2) from exc
+    if as_json:
+        typer.echo(equivalence.dumps(r))
+        raise typer.Exit(0 if r.ok(strict) else 1)
+    colour = {"✓": "green", "✗": "red", "?": "yellow"}
+    for line in equivalence.render(r):
+        mark = line[:1]
+        styled = f"[{colour[mark]}]{mark}[/]{escape(line[1:])}" if mark in colour else escape(line)
+        console.print(styled, highlight=False)
+    if r.skipped:
+        console.print(f"  MetricFlow only, not compiled: {', '.join(r.skipped)}", highlight=False)
+    counts = r.to_dict()["counts"]
+    verdict = "[green]equivalent[/]" if r.ok(strict) else "[red]not equivalent[/]"
+    console.print(f"{verdict}: {counts['match']} match · {counts['mismatch']} mismatch · "
+                  f"{counts['unverified']} unverified")
+    raise typer.Exit(0 if r.ok(strict) else 1)
+
+
 @report_app.command("dev")
 def cmd_report_dev(group: str, project: str) -> None:
     """Run the Evidence dev server for this project."""
