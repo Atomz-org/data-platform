@@ -15,12 +15,20 @@ policies:
   - id: mart-declares-grain
     severity: error
 
-  # Deliberately names no `enforced_by`. There is no erasure checker yet, and
-  # claiming one would make `pf semantic policy` report this as enforced — the
-  # exact dishonesty pf.projections.otop refuses ("an unenforced policy that
-  # reports pass is worse than no policy at all, because it ends the
-  # conversation"). Listed unenforced, it shows up in the unenforced count until
-  # somebody builds the check. That is the finding, and it is meant to be seen.
+  # Deliberately names no `enforced_by`. The checker now exists — the `gdpr`
+  # tool's `pf.tools.gdpr:erasure_plan` (`pf tool gdpr erase`) traces a subject
+  # to every table and mart a pii_* role reaches — but it runs only where the
+  # tool is enabled, and it is not enabled here. Enabling it is this entity's
+  # decision, not the platform's: it pseudonymises pii_* columns at ingest
+  # (what the marts and the roll-up see changes), refuses every load until the
+  # pseudonymisation key is set, and needs a controller, a DPO and a lawful
+  # basis per activity in governance/gdpr.yaml — legal facts no agent supplies
+  # (docs/DLT-COMPLIANCE.md). Naming the checker before then would make
+  # `pf semantic policy` report this as enforced — the exact dishonesty
+  # pf.projections.otop refuses ("an unenforced policy that reports pass is
+  # worse than no policy at all, because it ends the conversation"). Listed
+  # unenforced, it shows up in the unenforced count until the tool is on. That
+  # is the finding, and it is meant to be seen.
   - id: gdpr-erasure-path
     intent: >
       A subject access or erasure request must have a declared path to every

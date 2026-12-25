@@ -38,7 +38,10 @@ def main() -> int:
             f"SELECT '{alias.upper()}' AS entity, * FROM {alias}.main_marts.fct_revenue"
             for alias in SISTERS
         )
-        con.execute(f"CREATE OR REPLACE TABLE group_revenue AS {union}")
+        # Not a dbt model on purpose: the union needs every sister attached
+        # through Warehouse.attach_sisters (READ_ONLY, and each served sister's
+        # quack write window borrowed), which a dbt profile `attach:` cannot do.
+        con.execute(f"CREATE OR REPLACE TABLE group_revenue AS {union}")  # pf: engine-exempt sister attach
         rows, entities = con.execute(
             "SELECT count(*), count(DISTINCT entity) FROM group_revenue").fetchone()
         by_entity = con.execute(

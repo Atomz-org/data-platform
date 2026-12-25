@@ -1,6 +1,6 @@
 ---
 name: dlt-gdpr-dora-runtime
-description: 'GDPR/DORA bind in run_source via opt-in tools; add_map mutates (pseudonyms idempotent), obs timestamps are local, registry patch for the dlt pins awaits #637'
+description: 'GDPR/DORA bind in run_source via opt-in tools; add_map mutates (pseudonyms idempotent), obs timestamps are local, pf dora audit reads them via the dlt kind, registry patch awaits #637'
 type: project
 status: active
 agent: claude-code
@@ -24,6 +24,15 @@ traps found building it (2026-12-25):
    for vendor/dlt, vendor/verified-sources, vendor/dlthub-github-minimal and the
    harness rename shipped as a checked patch for a human to apply. Until it is
    applied `pf vendor sync` skips the three new pins.
+4. `pf dora audit` (pf.aidf) reads these checks through its `dlt` check kind
+   (`dora-9/12/17/28-dlt-*`), via `pf.tools.dora.check_project` — never
+   re-derived, so the matrix and `pf tool dora check` cannot disagree. No dlt
+   source is `not_applicable`; dlt sources with `dora` off is `unverified`.
+   `dora:incidents` passes once runs are recorded even with a major-candidate
+   open: Art. 19 notification is not knowable from a run history.
+5. The PostToolUse formatter reflows hand-wrapped files (pf.aidf, project
+   seeds with aligned `# noqa`) on any Edit; edit those by exact replacement
+   so the diff stays the change.
 
 **Why:** each of these produced a plausible wrong answer rather than an error.
 **How to apply:** keep any new per-run dlt transform idempotent; read obs
