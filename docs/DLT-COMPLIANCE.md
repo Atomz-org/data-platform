@@ -141,7 +141,9 @@ and a **snapshot** exists to keep what the source no longer has. So:
   A `RESTClient` built at module import keeps the settings it was built with —
   build it inside the resource.
 - **Every run recorded** (Art. 17). Ok or failed, into the platform's
-  `pipeline_runs`. Under GDPR the failure message is the exception *type* only:
+  `pipeline_runs` — a load the runtime refuses before extraction (no
+  pseudonymisation key, say) included, because a feed that did not arrive is
+  an outage whatever stopped it. Under GDPR the failure message is the exception *type* only:
   a destination error can quote the row it refused.
 
 ### The declaration — `governance/dora.yaml`

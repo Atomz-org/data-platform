@@ -220,6 +220,17 @@ def test_under_gdpr_a_failure_message_never_quotes_data(tmp_path, monkeypatch) -
     assert "jane" not in run["message"] and run["message"]
 
 
+def test_a_load_refused_before_extraction_is_recorded_as_a_failed_run(tmp_path) -> None:
+    """No key refuses the load before a row moves — and under DORA that is
+    still an outage of the feed, so it lands in `pipeline_runs` like any
+    failure (as the exception type only, because GDPR is on)."""
+    root, _, wh = make_project(tmp_path, ("dora", "gdpr"), dora={}, gdpr={"pseudonymise": "hmac"})
+    with pytest.raises(ComplianceError, match="no key"):
+        run_source(wh, customers("cust_k", ROWS), source_name="crm")
+    [run] = obs.query("SELECT name, status, message FROM pipeline_runs", root=root)
+    assert (run["name"], run["status"], run["message"]) == ("p_crm", "failed", "ComplianceError")
+
+
 # ---------------------------------------------------------- upstream drift --
 #: SECTION__KEY -> (installed config spec, the vendored file that declares it).
 SPECS = {

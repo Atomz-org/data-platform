@@ -58,10 +58,17 @@ def run_source(
     # cannot forget an obligation it never had to remember. A project with
     # neither tool enabled gets an empty `Regimes` and runs exactly as before.
     regimes = compliance.regimes_for(warehouse.path.parent.parent, warehouse.group, warehouse.project)
-    pseudonymised = compliance.prepare_source(source, regimes)
+    started = time.monotonic()
+    try:
+        pseudonymised = compliance.prepare_source(source, regimes)
+    except compliance.ComplianceError as exc:
+        # A load refused before extraction (no pseudonymisation key, say) is
+        # still a feed that did not arrive: DORA records it like any failure.
+        compliance.record_run(regimes, pipeline=f"{warehouse.project}_{source_name}", status="failed",
+                              rows=0, started=started, error=exc)
+        raise
 
     warehouse.ensure_dir()
-    started = time.monotonic()
     with compliance.dlt_environment(regimes):
         pipeline = build_pipeline(warehouse, source_name, dataset)
         try:
