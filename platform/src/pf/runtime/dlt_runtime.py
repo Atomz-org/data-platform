@@ -18,14 +18,20 @@ DEFAULT_CONTRACT = {"tables": "evolve", "columns": "evolve", "data_type": "freez
 STRICT_CONTRACT = {"tables": "freeze", "columns": "freeze", "data_type": "freeze"}
 
 
-def build_pipeline(warehouse: Warehouse, source_name: str, dataset: str | None = None):
-    """Create a dlt pipeline targeting the project's DuckDB file."""
+def build_pipeline(warehouse: Warehouse, source_name: str, dataset: str | None = None,
+                   pipelines_dir: str | None = None):
+    """Create a dlt pipeline targeting the project's DuckDB file.
+
+    `pipelines_dir` relocates dlt's local working state; `pf tool dora drill`
+    uses an empty one to prove the state can be recovered from the destination.
+    """
     import dlt  # imported lazily so the platform works without the data extra
 
     return dlt.pipeline(
         pipeline_name=f"{warehouse.project}_{source_name}",
         destination=dlt.destinations.duckdb(str(warehouse.path)),
         dataset_name=dataset or source_name,
+        pipelines_dir=pipelines_dir,
         progress=None,
     )
 
@@ -43,19 +49,43 @@ def run_source(
     # with a DestinationConnectionError blaming credentials for a missing `data/`.
     # For the same reason it is a writer the quack server cannot see coming:
     # the write window below yields the file for the load and re-serves after.
+    import time
+
+    from pf.runtime import compliance
     from pf.runtime.quack import write_window
 
+    # GDPR and DORA bind here, not in each project's source code: a source file
+    # cannot forget an obligation it never had to remember. A project with
+    # neither tool enabled gets an empty `Regimes` and runs exactly as before.
+    regimes = compliance.regimes_for(warehouse.path.parent.parent, warehouse.group, warehouse.project)
+    pseudonymised = compliance.prepare_source(source, regimes)
+
     warehouse.ensure_dir()
-    pipeline = build_pipeline(warehouse, source_name, dataset)
-    with write_window(warehouse.path):
-        info = pipeline.run(source, schema_contract=contract or DEFAULT_CONTRACT)
-    return {
+    started = time.monotonic()
+    with compliance.dlt_environment(regimes):
+        pipeline = build_pipeline(warehouse, source_name, dataset)
+        try:
+            with write_window(warehouse.path):
+                info = pipeline.run(source, schema_contract=contract or DEFAULT_CONTRACT)
+        except Exception as exc:
+            compliance.record_run(
+                regimes, pipeline=pipeline.pipeline_name, status="failed", rows=0, started=started, error=exc
+            )
+            raise
+    rows = row_counts(pipeline)
+    compliance.record_run(
+        regimes, pipeline=pipeline.pipeline_name, status="ok", rows=sum(rows.values()), started=started
+    )
+    out = {
         "pipeline": pipeline.pipeline_name,
         "dataset": pipeline.dataset_name,
         "load_ids": list(getattr(info, "loads_ids", []) or []),
         "destination": "duckdb",
-        "rows": row_counts(pipeline),
+        "rows": rows,
     }
+    if pseudonymised:
+        out["pseudonymised"] = pseudonymised
+    return out
 
 
 def row_counts(pipeline: Any) -> dict[str, int]:
