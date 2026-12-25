@@ -32,7 +32,7 @@ import pytest
 import yaml
 from conftest import REPO_ROOT
 from pf import harnessmap
-from pf.agentcontext import ENTRY_POINTS, GENERATED, check, references, refresh, sections
+from pf.agentcontext import ENTRY_POINTS, GENERATED, check, references, refresh, render_copilot, render_gemini, sections
 from pf.archmap import Facts
 from pf.guide import (
     EXTERNAL_HOSTS,
@@ -112,10 +112,6 @@ def _conforming(tmp_path: Path) -> Path:
     # The per-scope harness maps likewise: the tree has a group and a project,
     # so a conforming one has their maps, current.
     harnessmap.write(root)
-    (root / "GEMINI.md").write_text("see §0\n\n@./CLAUDE.md\n\n@./AGENTS.md\n", encoding="utf-8")
-    (root / ".github" / "copilot-instructions.md").write_text(
-        "CLAUDE.md AGENTS.md .memory/MEMORY.md §3 §4 §5", encoding="utf-8"
-    )
     (root / ".github" / "workflows" / "claude.yml").write_text("PF_AGENT: x\nAGENTS.md section 4", encoding="utf-8")
     (root / ".github" / "workflows" / "copilot-setup-steps.yml").write_text(
         "copilot-setup-steps:\n pf memory check", encoding="utf-8"
@@ -123,6 +119,7 @@ def _conforming(tmp_path: Path) -> Path:
     (root / "platform" / "toolkits" / "power-tools" / "hooks" / "session_start.sh").write_text(
         "AGENTS.md §5 pf memory show", encoding="utf-8"
     )
+    refresh(root)
     return root
 
 
@@ -141,6 +138,21 @@ def test_a_conforming_tree_passes_and_each_drift_is_named(tmp_path: Path) -> Non
     (root / "GEMINI.md").unlink()
     [problem] = check(root)
     assert problem.startswith("GEMINI.md is missing")
+
+
+def test_refresh_derives_claude_adjacent_entrypoints(tmp_path: Path) -> None:
+    root = _conforming(tmp_path)
+    assert (root / "GEMINI.md").read_text(encoding="utf-8") == render_gemini()
+    assert (root / ".github" / "copilot-instructions.md").read_text(encoding="utf-8") == render_copilot()
+    # The fallback gate command is copied into a shell: `\n` must reach the
+    # file as two characters, not as a line break that splits the command.
+    assert "| tr '\\n' ','" in render_copilot()
+
+    context_doc = (root / "docs" / "AGENT-CONTEXT.md").read_text(encoding="utf-8")
+    assert "Claude Code" in context_doc
+    assert "Gemini CLI" in context_doc
+    assert "Copilot — CLI and VS Code" in context_doc
+    assert "uv run pf context refresh" in context_doc
 
 
 def test_one_command_covers_the_code_graph_wiring_too(tmp_path: Path) -> None:

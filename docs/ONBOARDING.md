@@ -360,6 +360,7 @@ Leaving is `pf offboard <group>`: it enumerates everything the family owns from 
 
 | Document | What it covers |
 |---|---|
+| [AGENT-CONTEXT.md](AGENT-CONTEXT.md) | Agent context — Claude, Gemini and Copilot |
 | [AI-GOVERNANCE-ARCHITECTURE.md](AI-GOVERNANCE-ARCHITECTURE.md) | AI governance architecture |
 | [AIDF.md](AIDF.md) | AI governance & DORA compliance framework (AIDF) |
 | [AIR.md](AIR.md) | AI risk and controls |
