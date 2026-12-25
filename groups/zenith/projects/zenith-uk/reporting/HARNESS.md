@@ -68,6 +68,7 @@ Toolkits on this layer: `evidence-bi`, `viz-standards`.
 |---|---|
 | regenerate from the semantic layer | `pf report build zenith zenith-uk` |
 | score it (errors exit 1) | `pf report audit zenith zenith-uk` |
+| check every page's numbers against MetricFlow (drift exits 1) | `pf report equivalence zenith zenith-uk` |
 | ask the same metrics a question | `pf ask zenith zenith-uk "…"` |
 | extract, then serve | `cd reporting && npm install && npm run sources && npm run dev` |
 | the dev server `pf ui` → Review embeds | port 3000/ — `npm run dev --prefix reporting` |
