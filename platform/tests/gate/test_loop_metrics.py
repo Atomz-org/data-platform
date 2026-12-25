@@ -131,3 +131,19 @@ def test_cli_prints_a_table_and_json(root: Path, monkeypatch: pytest.MonkeyPatch
     res = CliRunner().invoke(cli.app, ["loop", "metrics", "--days", "1", "--group", "nobody"])
     assert res.exit_code == 0 and "no ledger rows" in res.output
 
+
+def test_the_mcp_tool_reports_drift_cost_and_runs_for_the_active_project(
+        root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from pf.mcp import server
+
+    (root / "groups" / "acme" / "ontology").mkdir()
+    (root / "groups" / "acme" / "group.yaml").write_text(
+        "group: acme\nlifecycle: active\nbudget:\n  daily_tokens: 1000\n")
+    monkeypatch.setenv("PF_PROJECT_DIR", str(root / "groups" / "acme" / "projects" / "p1"))
+    assert "loop_health" in server.TOOLS
+
+    out = server.loop_health()
+    lines = out.splitlines()
+    assert lines[0].startswith("drift: ")  # no LOOP.md here: errors, reported not raised
+    assert any(line.startswith("cost: ") and "breaker opens" in line for line in lines)
+    assert any(line.startswith("  freshness-triage: 1 run(s)") for line in lines)

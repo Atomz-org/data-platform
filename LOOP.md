@@ -187,7 +187,8 @@ shares its conventions with `bot_findings.py`.
 - **`pf loop metrics [--group g] [--project p] [--days 30]`** — what each loop
   did for what it cost, from the ledger: runs, failures, breaker refusals,
   paused runs, findings, proposals accepted and reverted, tokens, and tokens
-  per accepted proposal.
+  per accepted proposal. The MCP tool `loop_health` gives an agent the same
+  facts for its project, with `pf loop sync`'s drift and `pf loop cost`'s verdict.
 - **`pf evals-gate [group project] [--live]`** — evals as a merge gate. Required
   when the diff touches the agent surface (prompts, routing, skills, loop
   registry, MCP server, `.gitmodules`); prompt/skill edits additionally require
