@@ -122,8 +122,8 @@ footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 18px;
 <div class="fact"><dt>Projects</dt><dd>11</dd></div>
 <div class="fact"><dt>Toolkits</dt><dd>26</dd></div>
 <div class="fact"><dt>Pinned upstreams</dt><dd>28</dd></div>
-<div class="fact"><dt>pf commands</dt><dd>31</dd></div>
-<div class="fact"><dt>Tests</dt><dd>1393</dd></div>
+<div class="fact"><dt>pf commands</dt><dd>32</dd></div>
+<div class="fact"><dt>Tests</dt><dd>1435</dd></div>
 </dl>
 <section id="model">
 <div class="sect-head">
@@ -356,10 +356,12 @@ uv run pf pr report</code></pre>
 <tr><td><code>clickhouse</code></td><td>opt-in</td><td>2 file(s) · settings · env: CLICKHOUSE_HOST, CLICKHOUSE_PASSWORD</td></tr>
 <tr><td><code>data-quality</code></td><td>on by default</td><td>—</td></tr>
 <tr><td><code>databricks</code></td><td>opt-in</td><td>2 file(s) · settings · env: DATABRICKS_HOST, DATABRICKS_HTTP_PATH, DATABRICKS_CATALOG</td></tr>
+<tr><td><code>dora</code></td><td>opt-in</td><td>2 file(s) · gate rules · settings</td></tr>
 <tr><td><code>ducklake</code></td><td>on by default</td><td>2 file(s) · settings · env: DUCKLAKE_METADATA</td></tr>
 <tr><td><code>elementary</code></td><td>opt-in</td><td>1 file(s) · gate rules · settings</td></tr>
 <tr><td><code>evidence</code></td><td>on by default</td><td>2 file(s) · gate rules · settings</td></tr>
 <tr><td><code>expectations</code></td><td>opt-in</td><td>1 file(s) · gate rules · settings</td></tr>
+<tr><td><code>gdpr</code></td><td>opt-in</td><td>2 file(s) · gate rules · settings</td></tr>
 <tr><td><code>github</code></td><td>on by default</td><td>1 file(s) · ci: architecture, impact-gate, kg-current · gate rules · settings</td></tr>
 <tr><td><code>governance</code></td><td>on by default</td><td>1 file(s) · gate rules</td></tr>
 <tr><td><code>iceberg</code></td><td>opt-in</td><td>2 file(s) · settings · env: R2_CATALOG_WAREHOUSE, R2_CATALOG_ENDPOINT, R2_CATALOG_TOKEN</td></tr>
@@ -404,7 +406,7 @@ uv run pf align status &lt;group&gt; &lt;project&gt;</code></pre>
 <p class="eyebrow">The tool</p>
 <h2>Every pf command</h2>
 </div>
-<p class="prose">31 commands and 26 command groups, read from the CLI itself. <code>uv run pf &lt;command&gt; --help</code> is always current.</p>
+<p class="prose">32 commands and 26 command groups, read from the CLI itself. <code>uv run pf &lt;command&gt; --help</code> is always current.</p>
 <div class="scroll"><table>
 <thead><tr>
 <th>Command</th>
@@ -420,6 +422,7 @@ uv run pf align status &lt;group&gt; &lt;project&gt;</code></pre>
 <tr><td><code>pf check</code></td><td>Ontology conformance, and the blast radius of anything you have changed.</td></tr>
 <tr><td><code>pf dagster-workspace</code></td><td>Generate platform/workspace.yaml — one code location per project.</td></tr>
 <tr><td><code>pf dialect</code></td><td>Which SQL functions a tree calls, and whether they are portable.</td></tr>
+<tr><td><code>pf engines</code></td><td>Writes that bypass dlt (ingest) or dbt (transformation).</td></tr>
 <tr><td><code>pf evals</code></td><td>Test the parts of this platform that are prompts.</td></tr>
 <tr><td><code>pf evals-gate</code></td><td>Evals as a merge gate: required when the diff changes the agent.</td></tr>
 <tr><td><code>pf evals-gen</code></td><td>Ground every toolkit&#x27;s eval templates in this project&#x27;s own models.</td></tr>
@@ -498,6 +501,7 @@ uv run pf align status &lt;group&gt; &lt;project&gt;</code></pre>
 <tr><td><code>docs/CI.md</code></td><td>CI — what runs when you open a pull request</td></tr>
 <tr><td><code>docs/CLAUDE-CODE.md</code></td><td>Claude Code, as configured here</td></tr>
 <tr><td><code>docs/DEVELOPMENT.md</code></td><td>Developing on this platform</td></tr>
+<tr><td><code>docs/DLT-COMPLIANCE.md</code></td><td>GDPR and DORA on the dlt platform</td></tr>
 <tr><td><code>docs/ENGINEERING.md</code></td><td>Context, loop and graph engineering</td></tr>
 <tr><td><code>docs/GOVERNANCE.md</code></td><td>Agent action provenance</td></tr>
 <tr><td><code>docs/HARNESSES.md</code></td><td>Harnesses — what each agent tool actually gets</td></tr>
