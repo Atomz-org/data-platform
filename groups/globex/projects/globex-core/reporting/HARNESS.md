@@ -68,6 +68,7 @@ Toolkits on this layer: `evidence-bi`, `viz-standards`.
 |---|---|
 | regenerate from the semantic layer | `pf report build globex globex-core` |
 | score it (errors exit 1) | `pf report audit globex globex-core` |
+| check every page's numbers against MetricFlow (drift exits 1) | `pf report equivalence globex globex-core` |
 | ask the same metrics a question | `pf ask globex globex-core "…"` |
 | extract, then serve | `cd reporting && npm install && npm run sources && npm run dev` |
 | the dev server `pf ui` → Review embeds | port 3000/ — `npm run dev --prefix reporting` |

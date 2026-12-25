@@ -8,7 +8,8 @@ Tool surface merges four upstream sources:
   MetricFlow          list_metrics, query_metrics, get_dimensions
   this platform       kg_search, kg_neighbors, kg_path, impact_analysis,
                       ontology_classes, validate_annotations,
-                      ask_metric_question, loop_ladder, loop_remember
+                      ask_metric_question, loop_ladder, loop_remember,
+                      loop_health
 
 TRUNCATION POLICY (applies to every data-returning tool): schema + <=20 sample
 rows + summary stats. Never a raw dump. This is the single cheapest defence
@@ -477,10 +478,47 @@ def loop_remember(pattern: str, note: str, loop: str = "*", expires: str = "",
             + (f" until {e.expires}" if e.expires else " — no expiry; `pf loop memory audit` will list it"))
 
 
+def loop_health(days: int = 30) -> str:
+    """Whether this project's loops can run as documented: registry drift, the
+    family's budget against its schedule, and what each loop did for what it
+    cost over the last `days`. Read-only; the same facts `pf loop sync`,
+    `pf loop cost` and `pf loop metrics` print."""
+    from pf.loops import cost as loop_cost
+    from pf.loops import metrics as loop_metrics
+    from pf.loops import sync as loop_sync
+    from pf.loops.config import LoopConfigError
+
+    group, project, pdir = active_project()
+    root = obs.repo_root(pdir)
+    nl = chr(10)
+    report = loop_sync.check(root)
+    lines = [f"drift: {len(report.errors)} error(s), {len(report.warnings)} warning(s)"]
+    lines += [f"  {i.severity}: {i.line()}" for i in report.issues[:10]]
+    try:
+        (c,) = loop_cost.estimate(root, group=group)
+    except LoopConfigError as exc:
+        lines.append(f"cost: groups/{group}/loops.yaml does not parse — {exc}")
+    else:
+        verdict = (f"breaker opens ~{c.hours_until_breaker:.1f}h into the day"
+                   if c.over_budget else "fits")
+        running = "" if c.runs_loops else f" (family is {c.lifecycle}; loops are paused)"
+        lines.append(f"cost: {c.tokens_per_day:,} tokens/day ceiling vs {c.daily_budget:,} budget, "
+                     f"${c.usd_per_day:.2f}/day — {verdict}{running}")
+    found = loop_metrics.collect(root, group=group, project=project, days=days)
+    lines.append(f"runs ({days}d):" if found else f"runs ({days}d): none")
+    for m in list(found.values())[:20]:
+        rate = "—" if m.success_rate is None else f"{m.success_rate:.0%}"
+        roi = "—" if m.tokens_per_accepted is None else f"{m.tokens_per_accepted:,.0f}"
+        lines.append(f"  {m.loop}: {m.executions} run(s), {rate} ok, {m.failed} failed, "
+                     f"{m.refused} refused, {m.paused} paused, {m.tokens:,} tokens, tok/accepted {roi}")
+    return nl.join(lines)
+
+
 TOOLS = {
     "ask_metric_question": ask_metric_question,
     "loop_ladder": loop_ladder,
     "loop_remember": loop_remember,
+    "loop_health": loop_health,
     "list_tables": list_tables,
     "preview_table": preview_table,
     "execute_sql_query": execute_sql_query,

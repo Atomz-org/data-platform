@@ -288,7 +288,7 @@ def _branch_protection(root: Path) -> tuple[str, str]:
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         return "unverified", str(exc)[-200:]
     if prot.returncode != 0:
-        return "fail", f"{branch} has no branch protection ({prot.stderr.strip()[-120:]})"
+        return _ruleset_protection(gh, root, name, branch, prot.stderr.strip()[-120:])
     try:
         doc = json.loads(prot.stdout)
     except ValueError:
@@ -301,6 +301,32 @@ def _branch_protection(root: Path) -> tuple[str, str]:
     if (doc.get("allow_force_pushes") or {}).get("enabled"):
         problems.append("force pushes allowed")
     return ("fail", "; ".join(problems)) if problems else ("pass", f"{branch}: PR review, status checks, no force push")
+
+
+def _ruleset_protection(gh: str, root: Path, name: str, branch: str, classic_error: str) -> tuple[str, str]:
+    """A ruleset protects a branch without creating classic protection, so
+    `branches/<b>/protection` 404s on a branch a ruleset guards — and read alone,
+    the repo's own `.github/rulesets/main.json`, once applied, would still fail
+    this check. `rules/branches/<b>` returns the rules every active ruleset
+    applies to the branch; judge those before calling the branch unprotected."""
+    try:
+        rules = subprocess.run([gh, "api", f"repos/{name}/rules/branches/{branch}"],
+                               cwd=str(root), capture_output=True, text=True, timeout=60, check=False)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return "unverified", str(exc)[-200:]
+    if rules.returncode != 0:
+        return "fail", f"{branch} has no branch protection ({classic_error})"
+    try:
+        active = {r.get("type") for r in json.loads(rules.stdout)}
+    except (ValueError, TypeError, AttributeError):
+        return "unverified", "unreadable rules payload"
+    if not active:
+        return "fail", f"{branch} has no branch protection and no ruleset ({classic_error})"
+    problems = [why for rule, why in (("pull_request", "no pull request rule"),
+                                      ("required_status_checks", "no required status checks"),
+                                      ("non_fast_forward", "force pushes allowed")) if rule not in active]
+    return (("fail", f"{branch} (ruleset): " + "; ".join(problems)) if problems
+            else ("pass", f"{branch} (ruleset): pull request, status checks, no force push"))
 
 
 # -------------------------------------------------------------- the checks --

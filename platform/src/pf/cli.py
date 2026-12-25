@@ -2340,6 +2340,140 @@ def cmd_loop_status(limit: int = 15, group: str = typer.Option("", "--group", he
     console.print(t)
 
 
+@loop_app.command("sync")
+def cmd_loop_sync(
+    max_age_days: int = typer.Option(7, "--max-age-days", help="how old STATE.md may be before it is stale"),
+    strict: bool = typer.Option(False, "--strict", help="fail on warnings too, not only on drift"),
+    as_json: bool = typer.Option(False, "--json", help="the report as JSON"),
+) -> None:
+    """Drift between the loop registry and LOOP.md, loop-budget.md and STATE.md.
+
+    Exits 1 when a document restates a loop differently from the code. A stale
+    or orphaned STATE.md is a warning, and fails only with `--strict`: it says
+    the loops stopped running, not that a document is wrong.
+    """
+    from pf.loops import sync as loop_sync
+
+    report = loop_sync.check(root(), max_age_days=max_age_days)
+    if as_json:
+        typer.echo(json.dumps(report.to_dict(), indent=2))
+        raise typer.Exit(0 if report.ok(strict) else 1)
+    for issue in report.issues:
+        colour = "red" if issue.severity == "error" else "yellow"
+        console.print(f"[{colour}]{issue.severity}[/] {issue.line()}")
+    for row in report.unverified:
+        console.print(f"[dim]not checked: {row}[/]")
+    if not report.issues:
+        console.print("[green]✓[/] LOOP.md, loop-budget.md and STATE.md agree with the registry")
+    raise typer.Exit(0 if report.ok(strict) else 1)
+
+
+@loop_app.command("cost")
+def cmd_loop_cost(
+    group: str = typer.Option("", "--group", help="one family, loop by loop"),
+    events_per_day: float = typer.Option(1.0, "--events-per-day", help="runs/day assumed for an event-driven loop"),
+    input_share: float = typer.Option(0.8, "--input-share", min=0.0, max=1.0, help="input share of a run's tokens"),
+    days: int = typer.Option(7, "--days", min=1, help="ledger window for actual spend"),
+    check: bool = typer.Option(False, "--check", help="exit 1 when a running family cannot afford its schedule"),
+    as_json: bool = typer.Option(False, "--json", help="the estimate as JSON"),
+) -> None:
+    """What each family's loops can spend in a day, against its budget.
+
+    A ceiling, not a forecast: every scheduled run spends its whole budget,
+    priced at the routed model. Above the family's `budget.daily_tokens` the
+    circuit breaker opens on spend part-way through the day, and the loops
+    scheduled after that are refused.
+    """
+    from pf.loops import cost as loop_cost
+
+    try:
+        costs = loop_cost.estimate(root(), group=group, events_per_day=events_per_day,
+                                   input_share=input_share, window_days=days)
+    except loop_config.LoopConfigError as exc:
+        console.print(f"[red]{exc}[/]")
+        raise typer.Exit(1) from None
+    failing = [c for c in costs if c.runs_loops and c.over_budget]
+    if as_json:
+        typer.echo(json.dumps([c.to_dict() for c in costs], indent=2))
+        raise typer.Exit(1 if check and failing else 0)
+
+    def verdict(c) -> str:
+        if not c.over_budget:
+            return "[green]fits[/]"
+        when = f"breaker opens ~{c.hours_until_breaker:.1f}h into the day"
+        return f"[red]{when}[/]" if c.runs_loops else f"[yellow]{when}, once active[/]"
+
+    if group:
+        c = costs[0]
+        t = Table("loop", "model", "cadence", "runs/day", "×", "budget/run", "ceiling/day", "$/day",
+                  f"actual/day ({days}d)", title=f"loop cost · {group}")
+        for lc in c.loops:
+            if not lc.token_budget:
+                continue
+            t.add_row(lc.loop, lc.model.removeprefix("claude-"), lc.cadence,
+                      f"{lc.runs_per_day:g}" + (" (assumed)" if lc.assumed else ""), str(lc.units),
+                      f"{lc.token_budget:,}", f"{lc.tokens_per_day:,}", f"{lc.usd_per_day:.2f}",
+                      f"{lc.actual_tokens_per_day:,.0f}")
+        console.print(t)
+        free = [lc.loop for lc in c.loops if not lc.token_budget]
+        if free:
+            console.print(f"[dim]{len(free)} loop(s) call no model: {', '.join(free)}[/]")
+        console.print(f"{c.tokens_per_day:,} tokens/day ceiling vs a {c.daily_budget:,} budget "
+                      f"(${c.usd_per_day:.2f}/day) — {verdict(c)}")
+    else:
+        t = Table("group", "lifecycle", "projects", "ceiling/day", "budget", "$/day", "$/30d",
+                  f"actual/day ({days}d)", "verdict", title="loop cost")
+        for c in costs:
+            t.add_row(c.group, _state(c.lifecycle), str(c.projects), f"{c.tokens_per_day:,}",
+                      f"{c.daily_budget:,}" if c.daily_budget else "none", f"{c.usd_per_day:.2f}",
+                      f"{c.usd_per_day * 30:.2f}", f"{c.actual_tokens_per_day:,.0f}", verdict(c))
+        console.print(t)
+    console.print(f"[dim]Assumes {input_share:.0%} input tokens, uncached, and "
+                  f"{events_per_day:g} run/day per project for an event-driven loop. Raise a family's "
+                  "`budget.daily_tokens` in group.yaml, or slow a loop in its loops.yaml.[/]")
+    raise typer.Exit(1 if check and failing else 0)
+
+
+@loop_app.command("metrics")
+def cmd_loop_metrics(
+    group: str = typer.Option("", "--group", help="one family's ledger"),
+    project: str = typer.Option("", "--project", help="one project's runs"),
+    days: int = typer.Option(30, "--days", min=1, help="how far back to read"),
+    as_json: bool = typer.Option(False, "--json", help="the metrics as JSON"),
+) -> None:
+    """What each loop did for what it cost: runs, failures, findings,
+    proposals a person accepted or reverted, tokens, and tokens per accepted
+    proposal. Read from the ledger; dollars are estimated at the routed model."""
+    from pf.loops import metrics as loop_metrics
+
+    found = loop_metrics.collect(root(), group=group, project=project, days=days)
+    if as_json:
+        typer.echo(json.dumps({n: m.to_dict() for n, m in found.items()}, indent=2))
+        return
+    if not found:
+        console.print(f"[yellow]no ledger rows in the last {days} days[/]")
+        return
+
+    def num(v: float | None, fmt: str = ",.0f") -> str:
+        return "—" if v is None else format(v, fmt)
+
+    scope = "/".join(x for x in (group, project) if x) or "every family"
+    t = Table("loop", "runs", "ran ok", "failed", "refused", "paused", "findings", "proposals ✓ ↺", "tokens",
+              "tok/accepted", "$ (est.)", "last run", title=f"loop metrics · {scope} · {days}d")
+    for m in found.values():
+        t.add_row(m.loop, str(m.executions), num(m.success_rate, ".0%"), str(m.failed), str(m.refused),
+                  str(m.paused), str(m.findings), f"{m.proposals} {m.accepted} {m.reverted}", f"{m.tokens:,}",
+                  num(m.tokens_per_accepted), f"{m.usd:.2f}", m.last_run[:10] or "—")
+    console.print(t)
+    paused = sum(m.paused for m in found.values())
+    if paused and not any(m.executions for m in found.values()):
+        console.print("[yellow]Every row is `paused`: no family in scope is active, so no loop body has "
+                      "run. `pf group` shows lifecycles.[/]")
+    console.print("[dim]`refused` is the breaker; `paused` is a family that is not active; neither ran the "
+                  "body. Proposals are queued, then accepted ✓ and reverted ↺ by a person. tok/accepted "
+                  "is the return: spend per proposal a person accepted.[/]")
+
+
 @loop_app.command("reset")
 def cmd_loop_reset(
     loop: str, group: str, project: str, note: str = typer.Option("", help="why it is safe to resume")
@@ -3542,6 +3676,45 @@ def cmd_report_audit(group: str, project: str) -> None:
         f"{sum(1 for f in findings if f.severity == 'warning')} warning(s))"
     )
     raise typer.Exit(1 if any(f.severity == "error" for f in findings) else 0)
+
+
+@report_app.command("equivalence")
+def cmd_report_equivalence(
+    group: str,
+    project: str,
+    metric: list[str] = typer.Option([], "--metric", "-m", help="only these metrics (repeatable)"),
+    strict: bool = typer.Option(False, "--strict", help="fail on a metric that could not be compared, too"),
+    as_json: bool = typer.Option(False, "--json", help="machine-readable report"),
+) -> None:
+    """Check every compiled report query returns what MetricFlow returns.
+
+    The report compiles metrics to SQL itself; MetricFlow reads the definition.
+    Each rendered metric is rolled to day grain the way its pages roll it and
+    compared day by day. Exits 1 on any mismatch (and, with --strict, on any
+    metric neither side could compute).
+    """
+    from pf.projections import equivalence
+
+    try:
+        r = equivalence.check(pdir(group, project), group, project, metrics=metric)
+    except equivalence.EquivalenceError as exc:
+        console.print(f"[red]✗[/] {exc}")
+        raise typer.Exit(2) from exc
+    if as_json:
+        typer.echo(equivalence.dumps(r))
+        raise typer.Exit(0 if r.ok(strict) else 1)
+    colour = {"✓": "green", "✗": "red", "?": "yellow"}
+    for line in equivalence.render(r):
+        mark = line[:1]
+        styled = f"[{colour[mark]}]{mark}[/]{escape(line[1:])}" if mark in colour else escape(line)
+        console.print(styled, highlight=False)
+    if r.skipped:
+        console.print(f"  MetricFlow only, not compiled: {', '.join(r.skipped)}", highlight=False)
+    counts = r.to_dict()["counts"]
+    verdict = "[green]equivalent[/]" if r.ok(strict) else "[red]not equivalent[/]"
+    console.print(f"{verdict}: {counts['match']} match · {counts['mismatch']} mismatch · "
+                  f"{counts['unverified']} unverified")
+    raise typer.Exit(0 if r.ok(strict) else 1)
 
 
 @report_app.command("dev")

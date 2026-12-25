@@ -175,6 +175,31 @@ Hand-editing a generated one is silently undone by the next `pf bootstrap`, and
 `.github/workflows/**` to agents for the same reason, with an exception so the
 generated ones can be committed — GitHub only runs what is in the repository.
 
+## What makes a check required
+
+A check that fails but is not required is advice. `.github/rulesets/main.json`
+is the main-branch ruleset as code: no deletion, no force push, nothing in
+except through a pull request, and five checks that must pass — `check`
+(agent-context), `Provenance chain`, `AI control baseline` and
+`Runtime governance & DORA config` (ai-governance), and `report` (PR report).
+
+Only those five, because a required check has to run on **every** pull
+request. A path-filtered workflow never reports on a PR outside its paths, and
+GitHub waits for a required check that never reports — so requiring
+`platform-tests` would block every docs-only PR forever.
+`platform/tests/gate/test_rulesets.py` refuses a required check that is not an
+unfiltered, unconditional PR job, and pins the one bypass actor (GitHub
+Actions, which `heal-main` needs to push regenerated context).
+
+Applying it is an organisation-admin decision, not part of any change:
+
+```bash
+gh api -X POST repos/Atomz-org/data-platform/rulesets --input .github/rulesets/main.json
+```
+
+`pf dora audit`'s `rts-16-branch-protection` reads active rulesets as well as
+classic protection, so the check passes once it is applied.
+
 ## Where CI sits relative to your laptop
 
 Some rules are checked twice, and that is deliberate rather than wasteful. A

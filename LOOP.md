@@ -5,7 +5,7 @@ The patterns there are software-delivery loops; a data platform watches differen
 subjects — freshness, drift, metric coverage, index staleness.
 
 Run: `pf loop list [group project]` · `pf loop run <loop> <group> <project> [--notify]` · `pf loop run-all <group> <project>`
-Govern: `pf loop ladder` · `pf loop promote|demote|revert` · `pf loop proposals` · `pf loop memory` · `pf loop audit` · `pf gate --paths <a,b>`
+Govern: `pf loop ladder` · `pf loop promote|demote|revert` · `pf loop proposals` · `pf loop memory` · `pf loop audit` · `pf loop sync` · `pf loop cost` · `pf loop metrics` · `pf gate --paths <a,b>`
 
 ## Autonomy ladder
 
@@ -40,13 +40,26 @@ next to the ledger that proves it.
 | `impact-sentinel` | registry | pre-commit | L1 | 0 | no | blast radius of uncommitted changes |
 | `index-refresher` | registry | on manifest change | L2 | 0 | yes | rebuild graph + context card |
 | `vendor-drift` | registry | weekly | L1 | 0 | no | vendored upstreams that moved |
+| `observability-triage` | registry | every 6h | L1 | 12,000 | no | failing or anomalous tests in Elementary's history, weighted by recurrence |
+| `expectations-refresher` | registry | on graph change | L2 | 0 | yes | regenerate the ontology-derived expectations floor when the graph moves past it |
 | `dashboard-coverage` | `evidence` tool | daily | L1 | 0 | no | metrics no page shows; pages naming metrics that do not exist |
 
 A tool contributes loops through its `Tool.loops` hook; `pf loop list` merges
 them with the registry. A loop about a tool's artefacts belongs to the tool.
 
+This table, `loop-budget.md` and STATE.md all restate the registry, and each
+has drifted from it before. `pf loop sync` checks every row against the code —
+cadence, level, budget, writes, the routed model — and STATE.md's age; the
+platform suite runs the same check, so a loop added without its rows fails CI.
+
 Daily budget across all loops: **200,000 tokens**. The circuit breaker opens on
 depletion, or after 3 consecutive failures of the same loop.
+
+That figure is the default; a family's `budget.daily_tokens` in group.yaml is
+its own ceiling. `pf loop cost` says whether the ceiling holds the schedule:
+runs/day × projects × budget/run, priced at the routed model. A ceiling below
+that opens the breaker part-way through the day, and the loops scheduled
+after it are refused.
 
 ## Group overrides
 
@@ -171,6 +184,11 @@ shares its conventions with `bot_findings.py`.
   the governed page, and says "no metric covers this" rather than guessing from a
   table. `--direct` is the no-model form `<metric> [by <dimension>]`. Also an MCP
   tool: `ask_metric_question`.
+- **`pf loop metrics [--group g] [--project p] [--days 30]`** — what each loop
+  did for what it cost, from the ledger: runs, failures, breaker refusals,
+  paused runs, findings, proposals accepted and reverted, tokens, and tokens
+  per accepted proposal. The MCP tool `loop_health` gives an agent the same
+  facts for its project, with `pf loop sync`'s drift and `pf loop cost`'s verdict.
 - **`pf evals-gate [group project] [--live]`** — evals as a merge gate. Required
   when the diff touches the agent surface (prompts, routing, skills, loop
   registry, MCP server, `.gitmodules`); prompt/skill edits additionally require

@@ -25,16 +25,19 @@ SPECS: dict[str, LoopSpec] = {
         name="freshness-triage",
         description="Read monitor results; report stale sources and volume anomalies.",
         autonomy="L1", cadence="every 2h", token_budget=4_000, writes=False,
+        agents=("freshness_triage",),
     ),
     "test-failure-triage": LoopSpec(
         name="test-failure-triage",
         description="Classify failing dbt nodes from run_results.json into a root cause.",
         autonomy="L1", cadence="on dbt failure", token_budget=12_000, writes=False,
+        agents=("test_failure_triage", "fix_drafter"),
     ),
     "metric-gap-harvester": LoopSpec(
         name="metric-gap-harvester",
         description="Find marts with no metric coverage; propose metric definitions.",
         autonomy="L1", cadence="daily", token_budget=8_000, writes=False,
+        agents=("metric_gap_proposer",),
     ),
     "index-refresher": LoopSpec(
         name="index-refresher",
@@ -63,6 +66,7 @@ SPECS: dict[str, LoopSpec] = {
                     "failing or anomalous, with how often — recurrence is the "
                     "difference between an incident and a broken test.",
         autonomy="L1", cadence="every 6h", token_budget=12_000, writes=False,
+        agents=("test_failure_triage",),
     ),
     "expectations-refresher": LoopSpec(
         name="expectations-refresher",

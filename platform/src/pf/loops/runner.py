@@ -53,6 +53,12 @@ class LoopSpec:
     #: (`pf.loops.config`). A level is earned in the ledger; a group can only
     #: take one away, so an earned L2 under a group ceiling of L1 runs at L1.
     ceiling: Autonomy | None = None
+    #: The routed agent configs (`pf.agents.base.AGENTS`) the body calls, the
+    #: one that dominates spend first. A loop with a token budget and no agent
+    #: cannot be priced (`pf loop cost`) or have its documented model checked
+    #: (`pf loop sync`); a loop with an agent and a zero budget is unbounded,
+    #: because the runner reads a zero budget as "no ceiling".
+    agents: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
