@@ -1,0 +1,55 @@
+# Re-enable any workflow GitHub disabled for inactivity — on every pull request
+# and every merge, from a workflow that cannot itself be disabled that way.
+#
+# GitHub disables a workflow with a `schedule:` trigger after 60 days without
+# repository activity, and a disabled workflow runs for no event at all. That
+# silenced the ASQAV scan on every pull request from 12 to 20 December 2026,
+# and stopped `vendor-sync.yml` — the job that proposes submodule bumps — until
+# someone noticed. `nightly.yml` explains the other half of the fix: no
+# workflow that guards a pull request carries a schedule.
+#
+# This file must never gain a `schedule:` either; the test
+# (platform/tests/gate/test_workflow_schedules.py) checks both. It only ever
+# touches `disabled_inactivity`: a workflow a person disabled stays disabled.
+#
+# Re-enabling cannot give back the run that was missed — the pull request that
+# triggers this did not get the disabled workflow's check — but every one after
+# it does, and the warning below names what was off.
+name: workflows awake
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: workflows-awake
+  cancel-in-progress: false
+
+jobs:
+  awake:
+    name: Re-enable workflows disabled for inactivity
+    # A fork's pull request gets a read-only token; the next merge does it.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-enable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          found=0
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows?per_page=100" \
+            --jq '.workflows[] | select(.state == "disabled_inactivity") | "\(.id) \(.path)"' > disabled.txt
+          while read -r id path; do
+            [ -n "$id" ] || continue
+            found=$((found + 1))
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$id/enable"
+            echo "::warning title=Workflow re-enabled::$path had been disabled by GitHub for 60 days of repository inactivity; it did not run on this event"
+            echo "- re-enabled \`$path\`" >> "$GITHUB_STEP_SUMMARY"
+          done < disabled.txt
+          [ "$found" -gt 0 ] || echo "Every workflow is enabled." >> "$GITHUB_STEP_SUMMARY"

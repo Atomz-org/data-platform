@@ -1,0 +1,93 @@
+# The one schedule for the workflows that also guard pull requests.
+#
+# GitHub disables any workflow that has a `schedule:` trigger once a public
+# repository has gone 60 days without activity, and a workflow disabled that
+# way runs for *no* event — not its pull_request, not its push. Here `main`
+# sat still from 28 September to 20 December 2026; on 11–12 December GitHub
+# disabled five workflows, and `ai-governance.yml` — the ASQAV scan, the
+# provenance chain, the AIR baseline — ran on no pull request until #615's
+# merge happened to edit it on 20 December. Nothing failed. The checks were
+# simply absent, which reads the same as green.
+#
+# So a workflow that guards pull requests or pushes carries no schedule of its
+# own. Its nightly run is dispatched from here instead, with `gh workflow run`
+# — a dispatched run keeps its own workflow name, permissions and OIDC claims,
+# which a nested `workflow_call` would not. `event_name` is
+# `workflow_dispatch` rather than `schedule`; where a dispatched workflow tests
+# for `schedule` it tests for `workflow_dispatch` alongside (the test checks).
+#
+# This file can still be disabled for inactivity — it is the only one that
+# can, and only its nightly runs stop if it is. `workflows-awake.yml`, which
+# has no schedule and runs on every pull request and every merge, re-enables it
+# and anything else GitHub disabled the same way. Each run here also re-enables
+# itself, which is intended to restart GitHub's 60-day clock.
+#
+# Workflows that only run on a schedule (`issue-hygiene.yml`,
+# `vendor-sync.yml`) keep their own: they guard no pull request, and
+# `issue-hygiene` behaves differently on `schedule`.
+#
+# `dora.yml` is dispatched with its own input defaults, so the nightly audit
+# runs with `--live`. Under `schedule:` it never did — a scheduled run has no
+# inputs, so `inputs.live` was empty — although docs/AIDF.md says the nightly
+# job passes it.
+name: nightly
+
+on:
+  schedule:
+    - cron: "0 2 * * *"    # dora.yml
+    - cron: "17 6 * * *"   # bot-findings.yml, loop-observations.yml
+    - cron: "0 7 * * *"    # vendor-pins.yml
+    - cron: "23 7 * * *"   # ai-governance.yml
+  workflow_dispatch:
+
+permissions:
+  actions: write    # dispatch the workflows below; re-enable disabled ones
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.event.schedule || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  awake:
+    name: Re-enable what GitHub disabled for inactivity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-enable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Only `disabled_inactivity`. A workflow a person disabled
+          # (`disabled_manually`) stays disabled: that was a decision.
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows?per_page=100" \
+            --jq '.workflows[] | select(.state == "disabled_inactivity") | "\(.id) \(.path)"' |
+          while read -r id path; do
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$id/enable"
+            echo "::warning title=Workflow re-enabled::$path had been disabled by GitHub for 60 days of repository inactivity"
+            echo "- re-enabled \`$path\` (GitHub had disabled it for inactivity)" >> "$GITHUB_STEP_SUMMARY"
+          done
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/enable"
+
+  dispatch:
+    name: Dispatch ${{ matrix.workflow }}
+    needs: awake
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { workflow: dora.yml, cron: "0 2 * * *" }
+          - { workflow: bot-findings.yml, cron: "17 6 * * *" }
+          - { workflow: loop-observations.yml, cron: "17 6 * * *" }
+          - { workflow: vendor-pins.yml, cron: "0 7 * * *" }
+          - { workflow: ai-governance.yml, cron: "23 7 * * *" }
+    steps:
+      - name: Dispatch on the default branch
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == matrix.cron
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ matrix.workflow }}
+          REF: ${{ github.ref_name }}
+        run: |
+          gh workflow run "$WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref "$REF"
+          echo "- dispatched \`$WORKFLOW\` on \`$REF\`" >> "$GITHUB_STEP_SUMMARY"
