@@ -2434,6 +2434,46 @@ def cmd_loop_cost(
     raise typer.Exit(1 if check and failing else 0)
 
 
+@loop_app.command("metrics")
+def cmd_loop_metrics(
+    group: str = typer.Option("", "--group", help="one family's ledger"),
+    project: str = typer.Option("", "--project", help="one project's runs"),
+    days: int = typer.Option(30, "--days", min=1, help="how far back to read"),
+    as_json: bool = typer.Option(False, "--json", help="the metrics as JSON"),
+) -> None:
+    """What each loop did for what it cost: runs, failures, findings,
+    proposals a person accepted or reverted, tokens, and tokens per accepted
+    proposal. Read from the ledger; dollars are estimated at the routed model."""
+    from pf.loops import metrics as loop_metrics
+
+    found = loop_metrics.collect(root(), group=group, project=project, days=days)
+    if as_json:
+        typer.echo(json.dumps({n: m.to_dict() for n, m in found.items()}, indent=2))
+        return
+    if not found:
+        console.print(f"[yellow]no ledger rows in the last {days} days[/]")
+        return
+
+    def num(v: float | None, fmt: str = ",.0f") -> str:
+        return "—" if v is None else format(v, fmt)
+
+    scope = "/".join(x for x in (group, project) if x) or "every family"
+    t = Table("loop", "runs", "ran ok", "failed", "refused", "paused", "findings", "proposals ✓ ↺", "tokens",
+              "tok/accepted", "$ (est.)", "last run", title=f"loop metrics · {scope} · {days}d")
+    for m in found.values():
+        t.add_row(m.loop, str(m.executions), num(m.success_rate, ".0%"), str(m.failed), str(m.refused),
+                  str(m.paused), str(m.findings), f"{m.proposals} {m.accepted} {m.reverted}", f"{m.tokens:,}",
+                  num(m.tokens_per_accepted), f"{m.usd:.2f}", m.last_run[:10] or "—")
+    console.print(t)
+    paused = sum(m.paused for m in found.values())
+    if paused and not any(m.executions for m in found.values()):
+        console.print("[yellow]Every row is `paused`: no family in scope is active, so no loop body has "
+                      "run. `pf group` shows lifecycles.[/]")
+    console.print("[dim]`refused` is the breaker; `paused` is a family that is not active; neither ran the "
+                  "body. Proposals are queued, then accepted ✓ and reverted ↺ by a person. tok/accepted "
+                  "is the return: spend per proposal a person accepted.[/]")
+
+
 @loop_app.command("reset")
 def cmd_loop_reset(
     loop: str, group: str, project: str, note: str = typer.Option("", help="why it is safe to resume")

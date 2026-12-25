@@ -5,7 +5,7 @@ The patterns there are software-delivery loops; a data platform watches differen
 subjects — freshness, drift, metric coverage, index staleness.
 
 Run: `pf loop list [group project]` · `pf loop run <loop> <group> <project> [--notify]` · `pf loop run-all <group> <project>`
-Govern: `pf loop ladder` · `pf loop promote|demote|revert` · `pf loop proposals` · `pf loop memory` · `pf loop audit` · `pf loop sync` · `pf loop cost` · `pf gate --paths <a,b>`
+Govern: `pf loop ladder` · `pf loop promote|demote|revert` · `pf loop proposals` · `pf loop memory` · `pf loop audit` · `pf loop sync` · `pf loop cost` · `pf loop metrics` · `pf gate --paths <a,b>`
 
 ## Autonomy ladder
 
@@ -184,6 +184,10 @@ shares its conventions with `bot_findings.py`.
   the governed page, and says "no metric covers this" rather than guessing from a
   table. `--direct` is the no-model form `<metric> [by <dimension>]`. Also an MCP
   tool: `ask_metric_question`.
+- **`pf loop metrics [--group g] [--project p] [--days 30]`** — what each loop
+  did for what it cost, from the ledger: runs, failures, breaker refusals,
+  paused runs, findings, proposals accepted and reverted, tokens, and tokens
+  per accepted proposal.
 - **`pf evals-gate [group project] [--live]`** — evals as a merge gate. Required
   when the diff touches the agent surface (prompts, routing, skills, loop
   registry, MCP server, `.gitmodules`); prompt/skill edits additionally require
