@@ -9,15 +9,19 @@ loop, counted in `loop-ledger.json` so a restart does not reset the count.
 | `freshness-triage` | 4,000 | haiku-4-5 | n/a | none | Reads monitor rows; mechanical |
 | `test-failure-triage` | 12,000 | opus-5 | medium | 5m | Needs reasoning over lineage |
 | `metric-gap-harvester` | 8,000 | sonnet-5 | low | 5m | Structured, narrow |
-| `pii-audit` | 0 | — | — | Pure graph query, no model call |
-| `impact-sentinel` | 0 | — | — | Pure graph query, no model call |
-| `dashboard-coverage` | 0 | — | — | Pure graph query / deterministic audit |
-| `vendor-drift` | 0 | — | — | Pure graph query / deterministic audit |
-| `index-refresher` | 0 | — | — | Deterministic rebuild |
+| `observability-triage` | 12,000 | opus-5 | medium | 5m | Same diagnosis agent as `test-failure-triage`, over recorded history |
+| `pii-audit` | 0 | — | — | — | Pure graph query, no model call |
+| `impact-sentinel` | 0 | — | — | — | Pure graph query, no model call |
+| `dashboard-coverage` | 0 | — | — | — | Pure graph query / deterministic audit |
+| `vendor-drift` | 0 | — | — | — | Pure graph query / deterministic audit |
+| `index-refresher` | 0 | — | — | — | Deterministic rebuild |
+| `expectations-refresher` | 0 | — | — | — | Deterministic re-derivation from the graph |
 
-Five of eight loops cost nothing: they are graph queries or deterministic
+Six of ten loops cost nothing: they are graph queries or deterministic
 audits, not model calls. That is the point of building the index — the cheapest
 agent work is the work an agent does not have to do.
+
+`pf loop sync` holds every row here to the registry and the routing table.
 
 ## Why the Effort and Cache columns are not free choices
 

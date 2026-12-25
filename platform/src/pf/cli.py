@@ -2340,6 +2340,34 @@ def cmd_loop_status(limit: int = 15, group: str = typer.Option("", "--group", he
     console.print(t)
 
 
+@loop_app.command("sync")
+def cmd_loop_sync(
+    max_age_days: int = typer.Option(7, "--max-age-days", help="how old STATE.md may be before it is stale"),
+    strict: bool = typer.Option(False, "--strict", help="fail on warnings too, not only on drift"),
+    as_json: bool = typer.Option(False, "--json", help="the report as JSON"),
+) -> None:
+    """Drift between the loop registry and LOOP.md, loop-budget.md and STATE.md.
+
+    Exits 1 when a document restates a loop differently from the code. A stale
+    or orphaned STATE.md is a warning, and fails only with `--strict`: it says
+    the loops stopped running, not that a document is wrong.
+    """
+    from pf.loops import sync as loop_sync
+
+    report = loop_sync.check(root(), max_age_days=max_age_days)
+    if as_json:
+        typer.echo(json.dumps(report.to_dict(), indent=2))
+        raise typer.Exit(0 if report.ok(strict) else 1)
+    for issue in report.issues:
+        colour = "red" if issue.severity == "error" else "yellow"
+        console.print(f"[{colour}]{issue.severity}[/] {issue.line()}")
+    for row in report.unverified:
+        console.print(f"[dim]not checked: {row}[/]")
+    if not report.issues:
+        console.print("[green]✓[/] LOOP.md, loop-budget.md and STATE.md agree with the registry")
+    raise typer.Exit(0 if report.ok(strict) else 1)
+
+
 @loop_app.command("reset")
 def cmd_loop_reset(
     loop: str, group: str, project: str, note: str = typer.Option("", help="why it is safe to resume")
