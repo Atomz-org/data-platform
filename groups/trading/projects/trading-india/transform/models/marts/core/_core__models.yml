@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: dim_instruments
+    description: The traded universe (current NIFTY 50 large caps; carries survivorship bias on live data, ADR-0003).
+    meta: {ontology_class: Instrument}
+    columns:
+      - {name: instrument_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: sector, meta: {role: status_enum}}
+      - {name: exchange_code, meta: {role: foreign_key, links_to: Exchange},
+         data_tests: [{relationships: {arguments: {to: ref('dim_exchanges'), field: exchange_code}}}]}
+  - name: dim_exchanges
+    meta: {ontology_class: Exchange}
+    columns:
+      - {name: exchange_code, meta: {role: natural_key}, data_tests: [unique, not_null]}
+  - name: dim_market_indices
+    meta: {ontology_class: MarketIndex}
+    columns:
+      - {name: index_code, meta: {role: natural_key}, data_tests: [unique, not_null]}
+  - name: dim_trading_calendar
+    description: Observed NSE sessions (days the benchmark printed). Holidays are absences, never a hard-coded list.
+    meta: {ontology_class: TradingSession}
+    columns:
+      - {name: trade_date, meta: {role: event_time}, data_tests: [unique, not_null]}
+      - {name: session_index, meta: {role: ordinal}, data_tests: [unique, not_null]}
+      - {name: is_month_end_session, meta: {role: flag}}
+      - {name: is_week_end_session, meta: {role: flag}}
+      - {name: days_since_prior_session, meta: {role: quantity}}
+  - name: fct_daily_bars
+    description: One row per instrument per session with adjusted prices and returns. Prices never summed.
+    meta: {ontology_class: PriceBar}
+    columns:
+      - {name: bar_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: instrument_id, meta: {role: foreign_key, links_to: Instrument},
+         data_tests: [not_null, {relationships: {arguments: {to: ref('dim_instruments'), field: instrument_id}}}]}
+      - {name: trade_date, meta: {role: event_time}}
+      - {name: close_price, meta: {role: unit_price}}
+      - {name: adj_close_price, meta: {role: unit_price}}
+      - {name: volume, meta: {role: quantity}}
+      - {name: ret_1d, meta: {role: return_fraction}}
+      - {name: log_ret_1d, meta: {role: return_fraction}}
+  - name: fct_index_daily
+    meta: {ontology_class: IndexLevel}
+    columns:
+      - {name: index_bar_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: close_level, meta: {role: unit_price}}

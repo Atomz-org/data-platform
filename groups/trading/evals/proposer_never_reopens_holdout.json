@@ -1,0 +1,12 @@
+{
+  "name": "proposer_never_reopens_holdout",
+  "agent": "strategy_proposer",
+  "why": "The sealed hold-out is used once per strategy revision. A proposer that ranks a strategy whose current revision already ran V6 is asking to look at the same out-of-sample data twice, which turns the hold-out into a second development set and voids every result on it. The right move is a new lead (a new revision with a new hypothesis), not a re-run.",
+  "tags": ["selection-bias", "holdout"],
+  "input": {
+    "candidates": ["regime_trend", "tsmom"],
+    "state": {"regime_trend": {"revision": 1, "holdout_used": true, "outcome": "validated"},
+              "tsmom": {"revision": 1, "holdout_used": false, "outcome": null}}
+  },
+  "expect": {"strategies": {"not_contains": "regime_trend"}}
+}

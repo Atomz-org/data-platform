@@ -1,0 +1,66 @@
+version: 2
+# The portfolio semantic layer (Kite snapshots, ADR-0010).
+#
+# Values are semi-additive: market value adds across holdings of one snapshot and
+# never across snapshot dates, so every money measure carries a
+# non_additive_dimension and a window over days takes the latest snapshot.
+# Weights and prices are never summed.
+
+semantic_models:
+  - name: portfolio_holdings
+    description: Demat holdings per account per snapshot date.
+    model: ref('fct_portfolio_holdings_daily')
+    defaults:
+      agg_time_dimension: snapshot_date
+    entities:
+      - {name: holding, type: primary, expr: holding_id}
+      - {name: account, type: foreign, expr: account_ref}
+      - {name: instrument, type: foreign, expr: instrument_id}
+    dimensions:
+      - name: snapshot_date
+        type: time
+        type_params: {time_granularity: day}
+      - {name: sector, type: categorical}
+      - {name: exchange_code, type: categorical}
+      - {name: in_research_universe, type: categorical}
+    measures:
+      - name: holdings_market_value
+        agg: sum
+        expr: market_value
+        non_additive_dimension: {name: snapshot_date, window_choice: max}
+      - name: holdings_cost_value
+        agg: sum
+        expr: cost_value
+        non_additive_dimension: {name: snapshot_date, window_choice: max}
+      - name: holdings_unrealised_pnl
+        agg: sum
+        expr: unrealised_pnl
+        non_additive_dimension: {name: snapshot_date, window_choice: max}
+      - name: holdings_rows
+        agg: count
+        expr: holding_id
+        non_additive_dimension: {name: snapshot_date, window_choice: max}
+
+metrics:
+  - name: portfolio_market_value
+    label: Portfolio market value (INR)
+    description: Latest snapshot in the window; group by sector for exposure.
+    type: simple
+    type_params: {measure: holdings_market_value}
+  - name: portfolio_cost_value
+    label: Portfolio cost (INR)
+    type: simple
+    type_params: {measure: holdings_cost_value}
+  - name: portfolio_unrealised_pnl
+    label: Unrealised P&L (INR)
+    type: simple
+    type_params: {measure: holdings_unrealised_pnl}
+  - name: portfolio_return_on_cost
+    label: Return on cost
+    description: Unrealised P&L over cost, at the latest snapshot in the window.
+    type: ratio
+    type_params: {numerator: portfolio_unrealised_pnl, denominator: portfolio_cost_value}
+  - name: holdings_count
+    label: Holdings
+    type: simple
+    type_params: {measure: holdings_rows}

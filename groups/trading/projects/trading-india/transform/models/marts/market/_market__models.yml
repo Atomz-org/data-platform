@@ -1,0 +1,66 @@
+version: 2
+
+models:
+  - name: fct_stock_fundamentals_daily
+    description: >
+      Headline valuation and income numbers per company per snapshot, picked from
+      IndianAPI's payload by seeds/fundamental_metric_map.csv, with the desk sector
+      (the universe's, else IndianAPI's industry mapped by seeds/industry_sector_map.csv).
+      Point-in-time: never used in a backtest. The portfolio review reads it.
+    meta: {ontology_class: CompanyFundamentals}
+    columns:
+      - {name: fundamentals_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: instrument_id, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: company_name, meta: {role: free_text}}
+      - {name: industry, meta: {role: status_enum}}
+      - {name: desk_sector, meta: {role: status_enum}}
+      - {name: sector_source, meta: {role: status_enum}}
+      - {name: in_research_universe, meta: {role: flag}}
+      - {name: pe_ratio, meta: {role: ratio_statistic}}
+      - {name: pb_ratio, meta: {role: ratio_statistic}}
+      - name: dividend_yield
+        meta: {role: rate_fraction}
+        data_tests: [{between: {arguments: {min_value: 0, max_value: 1}, config: {severity: warn}}}]
+      - {name: roe, meta: {role: rate_fraction}}
+      - {name: eps, meta: {role: unit_price}}
+      - {name: market_cap, meta: {role: money_amount}, description: As IndianAPI reports it (INR crore).}
+      - {name: last_price, meta: {role: unit_price}}
+      - {name: year_high, meta: {role: unit_price}}
+      - {name: year_low, meta: {role: unit_price}}
+      - {name: target_price, meta: {role: unit_price}}
+      - {name: target_upside, meta: {role: return_fraction}}
+      - {name: pe_ratio_key, meta: {role: free_text}}
+      - {name: dividend_yield_key, meta: {role: free_text}}
+  - name: fct_market_movers_daily
+    description: Instruments on IndianAPI's market lists per snapshot (trending, 52-week, most active, price shockers).
+    meta: {ontology_class: MarketMover}
+    columns:
+      - {name: mover_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: tool, meta: {role: status_enum}}
+      - {name: list_name, meta: {role: status_enum}}
+      - {name: rank, meta: {role: ordinal}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: instrument_id, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: company_name, meta: {role: free_text}}
+      - {name: last_price, meta: {role: unit_price}}
+      - {name: percent_change, meta: {role: return_fraction}}
+      - {name: volume, meta: {role: quantity}}
+      - {name: year_high, meta: {role: unit_price}}
+      - {name: year_low, meta: {role: unit_price}}
+      - {name: exchange_code, meta: {role: foreign_key, links_to: Exchange}}
+      - {name: in_research_universe, meta: {role: flag}}
+  - name: fct_stock_news
+    description: News headlines per company per snapshot.
+    meta: {ontology_class: NewsItem}
+    columns:
+      - {name: news_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: instrument_id, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: headline, meta: {role: free_text}}
+      - {name: published, meta: {role: free_text}}
+      - {name: url, meta: {role: free_text}}
+      - {name: news_source, meta: {role: free_text}}

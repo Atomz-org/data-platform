@@ -1,0 +1,61 @@
+version: 2
+
+models:
+  - name: dim_strategies
+    description: Implemented strategies, the published card each implements, and their latest research status.
+    meta: {ontology_class: Strategy}
+    columns:
+      - {name: strategy_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - name: research_status
+        data_tests: [{accepted_values: {arguments: {values: ['validated', 'retired', 'not_run']}}}]
+  - name: fct_backtest_trials
+    description: Every validation-stage trial from the append-only ledger.
+    meta: {ontology_class: BacktestTrial}
+    columns:
+      - {name: trial_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: strategy_id, meta: {role: foreign_key, links_to: Strategy},
+         data_tests: [{relationships: {arguments: {to: ref('dim_strategies'), field: strategy_id}}}]}
+      - {name: deflated_sharpe, data_tests: [{between: {arguments: {min_value: 0, max_value: 1}}}]}
+      - {name: pbo, data_tests: [{between: {arguments: {min_value: 0, max_value: 1}}}]}
+  - name: fct_strategy_leaderboard
+    description: One row per strategy revision with development, deflated and hold-out results.
+    meta: {ontology_class: StrategyRevision}
+    columns:
+      - {name: strategy_revision_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: strategy_id, meta: {role: foreign_key, links_to: Strategy},
+         data_tests: [{relationships: {arguments: {to: ref('dim_strategies'), field: strategy_id}}}]}
+      - {name: revision, meta: {role: ordinal}}
+      - {name: dev_sharpe, meta: {role: ratio_statistic}}
+      - {name: deflated_sharpe, meta: {role: probability}}
+      - {name: pbo, meta: {role: probability}}
+      - {name: holdout_sharpe, meta: {role: ratio_statistic}}
+      - {name: holdout_max_drawdown, meta: {role: rate_fraction}}
+      - {name: holdout_cagr, meta: {role: return_fraction}}
+      - {name: outcome, meta: {role: status_enum},
+         data_tests: [{accepted_values: {arguments: {values: ['validated', 'retired', 'in_progress']}}}]}
+  - name: fct_strategy_signals_daily
+    description: Target weights of validated strategies (decided at the close, executed next open).
+    meta: {ontology_class: Signal}
+    columns:
+      - {name: signal_id, data_tests: [unique, not_null]}
+      - {name: target_weight, meta: {role: weight}, data_tests: [{between: {arguments: {min_value: -1, max_value: 1}}}]}
+  - name: fct_model_forecasts_daily
+    description: Walk-forward out-of-sample model probabilities with the realised 10-session return.
+    meta: {ontology_class: ModelForecast}
+    columns:
+      - {name: forecast_id, data_tests: [unique, not_null]}
+      - {name: prob_up, meta: {role: probability}, data_tests: [{between: {arguments: {min_value: 0, max_value: 1}}}]}
+  - name: fct_market_regimes_daily
+    description: Learned (GMM) regimes and GARCH volatility beside the rule-based state.
+    meta: {ontology_class: MarketRegime}
+    columns:
+      - {name: regime_id, data_tests: [unique, not_null]}
+  - name: rpt_research_funnel
+    description: Revisions reaching, passing and failing each validation stage.
+    meta: {ontology_class: ValidationStage}
+    columns:
+      - {name: stage, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: revisions, meta: {role: quantity}}
+      - {name: passed, meta: {role: quantity}}
+      - {name: failed, meta: {role: quantity}}
+      - {name: warned, meta: {role: quantity}}

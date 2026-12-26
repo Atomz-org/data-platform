@@ -1,0 +1,75 @@
+version: 2
+# Live market data (Live-NSE-BSE MCP over IndianAPI, ADR-0011).
+#
+# Ratios are never summed: P/E is summarised by its median, dividend yield by its
+# mean, and counts take the latest snapshot in the window.
+
+semantic_models:
+  - name: stock_fundamentals
+    description: Headline fundamentals per company per snapshot date.
+    model: ref('fct_stock_fundamentals_daily')
+    defaults:
+      agg_time_dimension: snapshot_date
+    entities:
+      - {name: stock_fundamentals_row, type: primary, expr: fundamentals_id}
+      - {name: instrument, type: foreign, expr: instrument_id}
+    dimensions:
+      - name: snapshot_date
+        type: time
+        type_params: {time_granularity: day}
+      - {name: desk_sector, type: categorical}
+      - {name: industry, type: categorical}
+      - {name: in_research_universe, type: categorical}
+    measures:
+      - {name: pe_ratio_median, agg: median, expr: pe_ratio}
+      - {name: dividend_yield_mean, agg: average, expr: dividend_yield}
+      - name: companies_with_fundamentals
+        agg: count_distinct
+        expr: tradingsymbol
+        non_additive_dimension: {name: snapshot_date, window_choice: max}
+
+  - name: market_movers
+    description: Instruments on IndianAPI's market lists per snapshot date.
+    model: ref('fct_market_movers_daily')
+    defaults:
+      agg_time_dimension: snapshot_date
+    entities:
+      - {name: market_mover_row, type: primary, expr: mover_id}
+      - {name: instrument, type: foreign, expr: instrument_id}
+    dimensions:
+      - name: snapshot_date
+        type: time
+        type_params: {time_granularity: day}
+      - {name: tool, type: categorical}
+      - {name: list_name, type: categorical}
+      - {name: in_research_universe, type: categorical}
+    measures:
+      - name: market_list_rows
+        agg: count
+        expr: mover_id
+        non_additive_dimension: {name: snapshot_date, window_choice: max}
+      - {name: percent_change_mean, agg: average, expr: percent_change}
+
+metrics:
+  - name: median_pe_ratio
+    label: Median P/E
+    description: Median trailing P/E of the companies with fundamentals; group by desk_sector.
+    type: simple
+    type_params: {measure: pe_ratio_median}
+  - name: mean_dividend_yield
+    label: Mean dividend yield
+    type: simple
+    type_params: {measure: dividend_yield_mean}
+  - name: companies_with_fundamentals
+    label: Companies with fundamentals
+    type: simple
+    type_params: {measure: companies_with_fundamentals}
+  - name: market_list_appearances
+    label: Market list appearances
+    description: Rows on IndianAPI's market lists at the latest snapshot; group by list_name or tool.
+    type: simple
+    type_params: {measure: market_list_rows}
+  - name: mean_listed_percent_change
+    label: Mean move of listed stocks
+    type: simple
+    type_params: {measure: percent_change_mean}

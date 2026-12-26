@@ -1,0 +1,43 @@
+# Who this family is, what state it is in, and what it owns. Hand-owned.
+#
+# Shaped like an Atomz-org/data-platform `groups/<group>/group.yaml` so that
+# `tst export data-platform` can drop the whole group into a platform checkout
+# and `pf group verify trading` grades it without edits (docs/integration.md).
+schema_version: 1
+group: trading
+display_name: Trading Science Desk
+domain: capital_markets
+# provisioned: the plumbing exists and data-platform's gates warn. `active` makes them
+# strict; it waits for the first reviewed real-data research cycle.
+lifecycle: provisioned
+template_version: 3
+tier: standard
+owner:
+  team: trading-science-desk
+  # A team channel, never a personal address: this file is published.
+  contact: https://github.com/Trading-Science-Hub/trading-science-tree/issues
+data:
+  # Local-first: the warehouse is a DuckDB file next to the project, so market
+  # data and research records do not leave the machine they were built on.
+  residency: local
+  retention_days: 3650
+  erasure_sla_days: 30
+  # Kite snapshots are the user's own account data (ADR-0010): personal, kept under the
+  # gitignored data/, never committed. Client ID, name and email are dropped before
+  # landing; the account is named by a one-way reference.
+  contains_pii: true
+budget:
+  # This family's share of the daily agent-token ceiling: one research cycle a
+  # day with the Claude proposer (~8k tokens) plus a PR-report narrative.
+  daily_tokens: 30000
+resources:
+  artifact_prefix: groups/trading
+  catalog_services:
+    - trading_trading-india
+  warehouses:
+    - trading-india: groups/trading/projects/trading-india/data/trading_india.duckdb
+projects:
+  - name: trading-india
+    path: groups/trading/projects/trading-india
+    market: NSE
+    description: NSE large-cap research desk — dlt ingest, dbt semantic layer, validated strategy research loop.

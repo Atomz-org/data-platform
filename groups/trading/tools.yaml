@@ -1,0 +1,21 @@
+# Which tools this group runs. Read, not generated; hand-editing is fine.
+# Names match data-platform's tool registry so the group exports unchanged.
+version: 1
+tools:
+  okf:
+    enabled: true          # tst okf build → groups/trading/okf
+  metricflow:
+    enabled: false          # dbt semantic layer; `uv sync --extra semantic`
+    reason: "Runs in Trading-Science-Hub/trading-science-tree through tst; data-platform registers no `metricflow` tool, so its copy of the group leaves it off."
+  vibe-trading:
+    enabled: false         # optional MCP research assistant (vendor/Vibe-Trading); see docs/upstreams.md
+    reason: "Optional: needs its own API keys; the desk runs without it."
+  openbar:
+    enabled: false         # optional local market-data terminal (vendor/OpenBar)
+    reason: "Optional: a desktop app with its own licence and key."
+  live-nse-bse:
+    enabled: false          # IndianAPI market data over MCP (vendor/Live-NSE-BSE-MCP, ADR-0011)
+    reason: "Runs in Trading-Science-Hub/trading-science-tree through tst; data-platform registers no `live-nse-bse` tool, so its copy of the group leaves it off."
+  kite-mcp:
+    enabled: false          # Zerodha Kite MCP, read-only (gate.yaml broker:, ADR-0010)
+    reason: "Runs in Trading-Science-Hub/trading-science-tree through tst; data-platform registers no `kite-mcp` tool, so its copy of the group leaves it off."

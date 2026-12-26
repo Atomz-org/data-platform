@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: fct_feature_store_daily
+    description: >
+      The ML feature store. One row per instrument per session; every feature uses
+      data up to that session's close only. Strategies and models read it through
+      science/panel.py and declare which columns they use (knowledge-graph edges).
+    meta: {ontology_class: MarketFeature}
+    columns:
+      - {name: feature_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: instrument_id, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: trade_date, meta: {role: event_time}}
+      - {name: ret_1d, description: Close-to-close return, meta: {role: return_fraction, feature: true}}
+      - {name: ret_5d, description: 5-session return, meta: {role: return_fraction, feature: true}}
+      - {name: ret_21d, description: 21-session return, meta: {role: return_fraction, feature: true}}
+      - {name: ret_63d, description: 63-session return, meta: {role: return_fraction, feature: true}}
+      - {name: ret_126d, description: 126-session return, meta: {role: return_fraction, feature: true}}
+      - {name: ret_252d, description: 252-session return, meta: {role: return_fraction, feature: true}}
+      - {name: mom_12_1, description: Return from t-252 to t-21 (Jegadeesh-Titman), meta: {role: return_fraction, feature: true}}
+      - {name: vol_21, description: 21-session stdev of log returns, meta: {role: ratio_statistic, feature: true}}
+      - {name: vol_63, description: 63-session stdev of log returns, meta: {role: ratio_statistic, feature: true}}
+      - {name: parkinson_vol_21, description: Parkinson high-low volatility, meta: {role: ratio_statistic, feature: true}}
+      - {name: atr_14_pct, description: 14-session average true range / close, meta: {role: ratio_statistic, feature: true}}
+      - name: rsi_14
+        description: Cutler's 14-session RSI (0-100)
+        meta: {role: ratio_statistic, feature: true}
+        data_tests:
+          - between: {arguments: {min_value: 0, max_value: 100}}
+      - {name: bb_z_20, description: Bollinger z-score over 20 sessions, meta: {role: ratio_statistic, feature: true}}
+      - {name: ppo_12_26, description: 12/26-session moving-average oscillator, meta: {role: ratio_statistic, feature: true}}
+      - {name: dist_52w_high, description: Close / 252-session high - 1 (George-Hwang), meta: {role: return_fraction, feature: true}}
+      - {name: volume_z_21, description: Volume z-score over 21 sessions, meta: {role: ratio_statistic, feature: true}}
+      - {name: ma_50_gap, description: Close / 50-session average - 1, meta: {role: return_fraction, feature: true}}
+      - {name: ma_200_gap, description: Close / 200-session average - 1, meta: {role: return_fraction, feature: true}}
+      - {name: beta_60, description: 60-session beta to NIFTY 50, meta: {role: ratio_statistic, feature: true}}
+      - {name: rel_strength_63, description: 63-session return minus NIFTY 50's, meta: {role: return_fraction, feature: true}}
+      - {name: xs_rank_mom_12_1, description: Cross-sectional percentile of mom_12_1, meta: {role: probability, feature: true}}
+      - {name: xs_rank_vol_63, description: Cross-sectional percentile of vol_63, meta: {role: probability, feature: true}}
+  - name: fct_market_state_daily
+    description: Rule-based benchmark state (trailing volatility percentile, 200-session trend); the baseline for learned regimes.
+    meta: {ontology_class: MarketState}
+    columns:
+      - {name: market_state_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: index_code, meta: {role: foreign_key, links_to: MarketIndex}}
+      - {name: trade_date, meta: {role: event_time}}
+      - {name: close_level, meta: {role: unit_price}}
+      - {name: vol_21_annualized, meta: {role: ratio_statistic}}
+      - {name: vol_percentile_1y, meta: {role: rate_fraction}}
+      - {name: trend_state, meta: {role: status_enum}}
+      - name: volatility_state
+        meta: {role: status_enum}
+        data_tests: [{accepted_values: {arguments: {values: ['calm', 'normal', 'stressed']}}}]

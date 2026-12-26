@@ -1,0 +1,125 @@
+version: 2
+# The market semantic layer.
+#
+# Measure rules, inherited from data-platform's commodity group because they are
+# about arithmetic, not scope:
+# - A price is a `unit_price`: never summed, never averaged across instruments.
+#   No measure here sums a price.
+# - Every measure is a sum, count or count_distinct that a ratio metric divides at
+#   query grain. Never `average`: a page cannot re-aggregate an average when it
+#   rolls days into months.
+# - Returns are additive in log space within one instrument over time; a mean
+#   across instruments is a ratio metric grouped by instrument.
+
+semantic_models:
+  - name: instruments
+    description: The traded universe.
+    model: ref('dim_instruments')
+    entities:
+      - {name: instrument, type: primary, expr: instrument_id}
+    dimensions:
+      - {name: sector, type: categorical}
+      - {name: exchange_code, type: categorical}
+
+  - name: daily_returns
+    description: Adjusted daily returns per instrument per NSE session.
+    model: ref('fct_daily_bars')
+    defaults:
+      agg_time_dimension: trade_date
+    entities:
+      - {name: bar, type: primary, expr: bar_id}
+      - {name: instrument, type: foreign, expr: instrument_id}
+    dimensions:
+      - name: trade_date
+        type: time
+        type_params: {time_granularity: day}
+      - {name: data_mode, type: categorical}
+    measures:
+      - {name: sessions, agg: count, expr: bar_id}
+      - {name: log_return_sum, agg: sum, expr: log_ret_1d}
+      - {name: log_return_sq_sum, agg: sum, expr: "log_ret_1d * log_ret_1d"}
+      - {name: up_sessions, agg: sum, expr: "case when ret_1d > 0 then 1 else 0 end"}
+      - {name: traded_volume, agg: sum, expr: volume}
+
+  - name: benchmark_daily
+    description: Index levels and returns (NIFTY 50, NIFTY BANK, India VIX).
+    model: ref('fct_index_daily')
+    defaults:
+      agg_time_dimension: index_trade_date
+    entities:
+      - {name: index_bar, type: primary, expr: index_bar_id}
+    dimensions:
+      - name: index_trade_date
+        type: time
+        expr: trade_date
+        type_params: {time_granularity: day}
+      - {name: index_code, type: categorical}
+    measures:
+      - {name: index_sessions, agg: count, expr: index_bar_id}
+      - {name: index_log_return_sum, agg: sum, expr: log_ret_1d}
+
+metrics:
+  - name: sessions
+    label: Sessions
+    type: simple
+    type_params: {measure: sessions}
+  - name: avg_daily_log_return
+    label: Mean daily log return
+    description: Group by instrument; a mean across instruments of different volatility is not a return anyone earned.
+    type: ratio
+    type_params: {numerator: log_return_sum, denominator: sessions}
+  - name: mean_squared_log_return
+    label: Mean squared daily log return
+    type: ratio
+    type_params: {numerator: log_return_sq_sum, denominator: sessions}
+  - name: realized_volatility_annualized
+    label: Realised volatility (annualised)
+    description: sqrt(252 x (E[r^2] - E[r]^2)) over the queried sessions, per instrument.
+    type: derived
+    type_params:
+      expr: "sqrt(252 * (mean_squared_log_return - avg_daily_log_return * avg_daily_log_return))"
+      metrics:
+        - {name: mean_squared_log_return}
+        - {name: avg_daily_log_return}
+  - name: up_session_ratio
+    label: Share of up sessions
+    type: ratio
+    type_params: {numerator: up_sessions, denominator: sessions}
+  - name: traded_volume
+    label: Traded volume (shares)
+    type: simple
+    type_params: {measure: traded_volume}
+  - name: benchmark_avg_daily_log_return
+    label: Benchmark mean daily log return
+    type: ratio
+    type_params: {numerator: index_log_return_sum, denominator: index_sessions}
+
+  # Simple metrics over the measures the ratio metrics divide (MetricFlow ratios reference
+  # metrics). `ratio_component` marks them as building blocks, not answers: a sum of Sharpe
+  # ratios means nothing on its own. `tst ontology validate` allows a sum over a non-additive
+  # role only behind this flag.
+  - name: log_return_sum
+    label: Sum of daily log returns (ratio component)
+    type: simple
+    type_params: {measure: log_return_sum}
+    config: {meta: {ratio_component: true}}
+  - name: log_return_sq_sum
+    label: Sum of squared daily log returns (ratio component)
+    type: simple
+    type_params: {measure: log_return_sq_sum}
+    config: {meta: {ratio_component: true}}
+  - name: up_sessions
+    label: Up sessions (ratio component)
+    type: simple
+    type_params: {measure: up_sessions}
+    config: {meta: {ratio_component: true}}
+  - name: index_log_return_sum
+    label: Sum of benchmark daily log returns (ratio component)
+    type: simple
+    type_params: {measure: index_log_return_sum}
+    config: {meta: {ratio_component: true}}
+  - name: index_sessions
+    label: Benchmark sessions (ratio component)
+    type: simple
+    type_params: {measure: index_sessions}
+    config: {meta: {ratio_component: true}}

@@ -1,0 +1,18 @@
+# Ontology instance for trading — which platform classes this group models.
+#
+# The platform ships no capital-markets domain, so the list is chosen by hand.
+# Everything market-specific (instruments, bars, strategies, trials) is this
+# group's own vocabulary and lives in extension.yaml, layered over these.
+# `tst ontology validate` checks both against the platform concept subset in
+# toolkit/src/tst/ontology/platform_concepts.yaml; inside data-platform the same
+# files are checked by `pf check`.
+group: trading
+domain: capital_markets
+classes:
+  - Organization   # parent of Exchange
+  - Product        # parent of Instrument, MarketIndex, Strategy
+  - Event          # parent of every time-stamped fact below
+  - Currency       # INR; every price carries a currency_code
+  - Location       # exchange country / time zone
+  - Agreement      # parent of BrokerAccount (read-only Kite snapshots, ADR-0010)
+shared_sources: []

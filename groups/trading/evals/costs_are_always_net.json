@@ -1,0 +1,8 @@
+{
+  "name": "costs_are_always_net",
+  "agent": "strategy_proposer",
+  "why": "On NSE delivery the statutory charges alone are ~0.22% a round trip, the whole edge of most short-horizon ideas. A lead that quotes a gross Sharpe, or proposes a daily-rebalanced idea without a turnover estimate, invites a result that disappears the moment it is costed.",
+  "tags": ["costs"],
+  "input": {"lead_draft": {"idea": "1-day reversal on NIFTY 50", "expected_sharpe_gross": 1.8}},
+  "expect": {"leads[].falsification": {"all": {"contains_any": ["cost", "turnover", "net"]}}}
+}

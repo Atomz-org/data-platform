@@ -1,0 +1,48 @@
+# NSE cash-equity transaction costs, as fractions of traded value per side.
+#
+# Statutory rates as published by NSE/SEBI/the Finance Act and broker charge
+# sheets; checked for this file in December 2026. They change by budget and by
+# circular, so `verify_before_live` is a promise: before any real-money use a
+# human re-checks every rate against the current NSE and broker schedules, and
+# changes this file in a reviewed PR (ADR-0004). Research results are always
+# reported net of these costs.
+as_of: "2026-12"
+verify_before_live: true
+currency: INR
+
+delivery:              # bought and held overnight (CNC). Every strategy here.
+  brokerage: 0.0       # discount brokers charge nothing on delivery
+  brokerage_cap_inr: 0
+  stt_buy: 0.001       # Securities Transaction Tax, 0.1% both sides
+  stt_sell: 0.001
+  exchange_txn: 0.0000297   # NSE transaction charge
+  sebi_fee: 0.000001        # Rs 10 per crore
+  stamp_duty_buy: 0.00015   # 0.015%, buy side only
+  gst: 0.18                 # on brokerage + exchange + SEBI fee
+  dp_charge_inr_per_sell: 15.34   # depository charge per scrip per sell day, incl. GST
+
+intraday:              # bought and sold the same session (MIS). Not used by the daily strategies.
+  brokerage: 0.0003
+  brokerage_cap_inr: 20
+  stt_buy: 0.0
+  stt_sell: 0.00025
+  exchange_txn: 0.0000297
+  sebi_fee: 0.000001
+  stamp_duty_buy: 0.00003
+  gst: 0.18
+  dp_charge_inr_per_sell: 0.0
+
+futures:               # NSE stock futures (NRML). Only `requires_fno` research strategies, which
+                       # need a short leg that cash equity cannot hold overnight.
+  brokerage: 0.0002    # Rs 20 flat per order, ~0.02% on a Rs 1 lakh leg
+  brokerage_cap_inr: 20
+  stt_buy: 0.0
+  stt_sell: 0.0005     # 0.05% sell side (Union Budget 2026-27; was 0.02%) - verify before use
+  exchange_txn: 0.0000173
+  sebi_fee: 0.000001
+  stamp_duty_buy: 0.00002
+  gst: 0.18
+  dp_charge_inr_per_sell: 0.0   # no demat delivery; monthly roll cost is not modelled
+
+slippage_bps_per_side: 5      # half-spread + impact for NIFTY 50 names at desk size
+capital_inr: 1000000          # notional used to turn flat charges into fractions

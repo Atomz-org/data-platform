@@ -1,0 +1,646 @@
+# Group ontology extension — capital-markets research vocabulary.
+#
+# Layers over the platform ontology; never replaces it. Hand-owned: hand edits
+# are expected and preserved. Every dlt resource names one of these classes in
+# its @annotate(concept=...), every mart names one in `meta.ontology_class`, and
+# `tst ontology validate` fails the build when either points at a class, role or
+# relation that is not declared here or in the platform.
+#
+# Why new roles. The platform's `money_amount` is additive (sum-drift monitors,
+# `sum` measures, two-decimal rounding in staging). None of the numbers here are:
+# summing two share prices, two Sharpe ratios or two probabilities means
+# nothing. Each role below says how a value may be aggregated, and the semantic
+# layer (transform/models/semantic) only builds measures the role allows.
+version: 1
+
+classes:
+  Exchange:
+    label: Exchange
+    parent: Organization
+    description: A regulated venue that lists instruments and publishes the official session prices.
+    identity: exchange_code
+    properties:
+      exchange_code: {datatype: string, role: natural_key, required: true}
+      mic: {datatype: string, role: status_enum, description: ISO 10383 market identifier (XNSE, XBOM).}
+      timezone: {datatype: string, role: status_enum}
+      country_code: {datatype: string, role: geo_country}
+
+  Instrument:
+    label: Instrument
+    parent: Product
+    description: One listed equity, identified by its exchange symbol, quoted in INR.
+    identity: instrument_id
+    properties:
+      instrument_id: {datatype: string, role: natural_key, required: true}
+      instrument_name: {datatype: string, role: free_text}
+      sector: {datatype: string, role: status_enum}
+      exchange_code: {datatype: string, role: foreign_key, required: true}
+      currency_code: {datatype: string, role: currency_code, required: true}
+
+  MarketIndex:
+    label: MarketIndex
+    parent: Product
+    description: A published index level series (NIFTY 50, NIFTY BANK, India VIX) used as benchmark or market state.
+    identity: index_code
+    properties:
+      index_code: {datatype: string, role: natural_key, required: true}
+      is_volatility_index: {datatype: boolean, role: flag}
+
+  PriceBar:
+    label: PriceBar
+    parent: Event
+    description: One instrument's open/high/low/close/volume for one exchange session. Prices are never summed.
+    identity: bar_id
+    properties:
+      bar_id: {datatype: string, role: natural_key, required: true}
+      instrument_id: {datatype: string, role: foreign_key, required: true}
+      trade_date: {datatype: date, role: event_time, required: true}
+      close: {datatype: decimal, role: unit_price, required: true}
+      adj_close: {datatype: decimal, role: unit_price, description: Close adjusted for splits and dividends; returns are computed from it.}
+      volume: {datatype: integer, role: quantity}
+      currency: {datatype: string, role: currency_code}
+
+  IndexLevel:
+    label: IndexLevel
+    parent: Event
+    description: One index's level for one session.
+    identity: index_bar_id
+    properties:
+      index_bar_id: {datatype: string, role: natural_key, required: true}
+      index_code: {datatype: string, role: foreign_key, required: true}
+      trade_date: {datatype: date, role: event_time, required: true}
+      close: {datatype: decimal, role: unit_price, required: true}
+
+  MarketFeature:
+    label: MarketFeature
+    parent: Event
+    description: >-
+      The causal feature vector of one instrument on one session (returns, volatility,
+      momentum, oscillators, market-relative terms). Built in dbt from PriceBar and
+      IndexLevel only; every value uses information up to the session close.
+    identity: feature_id
+    properties:
+      feature_id: {datatype: string, role: natural_key, required: true}
+      instrument_id: {datatype: string, role: foreign_key, required: true}
+      trade_date: {datatype: date, role: event_time, required: true}
+      vol_21: {datatype: decimal, role: ratio_statistic}
+      mom_12_1: {datatype: decimal, role: return_fraction}
+      rsi_14: {datatype: decimal, role: ratio_statistic}
+
+  StrategyCard:
+    label: StrategyCard
+    description: >-
+      A published strategy idea with its rationale, rules, data needs, failure modes and
+      original research — the vendored awesome-claude-trading library. A card is a lead,
+      never a result.
+    identity: card_id
+    properties:
+      card_id: {datatype: string, role: natural_key, required: true}
+      asset_class: {datatype: string, role: status_enum}
+      level: {datatype: string, role: status_enum}
+      reference: {datatype: string, role: free_text}
+      source_commit: {datatype: string, role: free_text}
+
+  Strategy:
+    label: Strategy
+    parent: Product
+    description: >-
+      An implemented, versioned trading rule: a hypothesis, its parameters and grid, the
+      features it reads and whether it needs F&O. A new idea is a new revision.
+    identity: strategy_id
+    properties:
+      strategy_id: {datatype: string, role: natural_key, required: true}
+      family: {datatype: string, role: status_enum, required: true}
+      card_id: {datatype: string, role: foreign_key}
+      revision: {datatype: integer, role: quantity, required: true}
+      requires_fno: {datatype: boolean, role: flag}
+
+  BacktestTrial:
+    label: BacktestTrial
+    parent: Event
+    description: >-
+      One validation-stage run (R, B, V1-V6) of one strategy revision on one data window,
+      as written to the hash-chained research ledger. Every trial counts toward the
+      deflated-Sharpe trial total; none is ever deleted.
+    identity: trial_id
+    properties:
+      trial_id: {datatype: string, role: natural_key, required: true}
+      strategy_id: {datatype: string, role: foreign_key, required: true}
+      stage: {datatype: string, role: status_enum, required: true}
+      verdict: {datatype: string, role: status_enum, required: true}
+      window_name: {datatype: string, role: status_enum}
+      started_at: {datatype: timestamp, role: event_time, required: true}
+      sharpe: {datatype: decimal, role: ratio_statistic}
+      max_drawdown: {datatype: decimal, role: rate_fraction}
+      deflated_sharpe: {datatype: decimal, role: probability}
+      pbo: {datatype: decimal, role: probability}
+      record_hash: {datatype: string, role: free_text}
+
+  Signal:
+    label: Signal
+    parent: Event
+    description: One validated strategy's target portfolio weight for one instrument after one session close.
+    identity: signal_id
+    properties:
+      signal_id: {datatype: string, role: natural_key, required: true}
+      strategy_id: {datatype: string, role: foreign_key, required: true}
+      instrument_id: {datatype: string, role: foreign_key, required: true}
+      signal_date: {datatype: date, role: event_time, required: true}
+      target_weight: {datatype: decimal, role: weight, required: true}
+
+  ModelForecast:
+    label: ModelForecast
+    parent: Event
+    description: >-
+      One model's walk-forward, purged, out-of-sample probability that a long entered on
+      that session closes in profit under the triple barrier (the meta-label).
+    identity: forecast_id
+    properties:
+      forecast_id: {datatype: string, role: natural_key, required: true}
+      model_id: {datatype: string, role: status_enum, required: true}
+      instrument_id: {datatype: string, role: foreign_key, required: true}
+      forecast_date: {datatype: date, role: event_time, required: true}
+      prob_up: {datatype: decimal, role: probability, required: true}
+
+  MarketRegime:
+    label: MarketRegime
+    parent: Event
+    description: The benchmark's causal regime (calm / normal / stressed) and GARCH(1,1) volatility forecast for one session.
+    identity: regime_id
+    properties:
+      regime_id: {datatype: string, role: natural_key, required: true}
+      index_code: {datatype: string, role: foreign_key, required: true}
+      regime_date: {datatype: date, role: event_time, required: true}
+      regime_label: {datatype: string, role: status_enum, required: true}
+      stress_probability: {datatype: decimal, role: probability}
+      garch_vol_forecast: {datatype: decimal, role: ratio_statistic}
+
+  # --- derived by dbt (no dlt resource): the chain from extraction to the answers ---
+  TradingSession:
+    label: TradingSession
+    parent: Event
+    description: One NSE session as observed, a day the benchmark printed. Holidays are absent sessions, never a hard-coded list.
+    identity: trade_date
+    properties:
+      trade_date: {datatype: date, role: event_time, required: true}
+      session_index: {datatype: integer, role: ordinal, required: true}
+      is_month_end_session: {datatype: boolean, role: flag}
+      is_week_end_session: {datatype: boolean, role: flag}
+      days_since_prior_session: {datatype: integer, role: quantity}
+
+  MarketState:
+    label: MarketState
+    parent: Event
+    description: >-
+      A rule-based reading of the benchmark on one session (trailing-year volatility
+      percentile and 200-session trend). The transparent baseline a learned MarketRegime
+      has to beat.
+    identity: market_state_id
+    properties:
+      market_state_id: {datatype: string, role: natural_key, required: true}
+      index_code: {datatype: string, role: foreign_key, required: true}
+      trade_date: {datatype: date, role: event_time, required: true}
+      vol_percentile_1y: {datatype: decimal, role: rate_fraction}
+      volatility_state: {datatype: string, role: status_enum, required: true}
+      trend_state: {datatype: string, role: status_enum}
+
+  StrategyRevision:
+    label: StrategyRevision
+    description: >-
+      One revision of a strategy as the research loop judged it: development, selection-bias
+      and hold-out statistics, and its outcome (validated, retired or in progress). A new idea
+      is a new revision; a revision sees its hold-out once.
+    identity: strategy_revision_id
+    properties:
+      strategy_revision_id: {datatype: string, role: natural_key, required: true}
+      strategy_id: {datatype: string, role: foreign_key, required: true}
+      revision: {datatype: integer, role: ordinal, required: true}
+      deflated_sharpe: {datatype: decimal, role: probability}
+      pbo: {datatype: decimal, role: probability}
+      holdout_sharpe: {datatype: decimal, role: ratio_statistic}
+      outcome: {datatype: string, role: status_enum, required: true}
+
+  ValidationStage:
+    label: ValidationStage
+    description: >-
+      One stage of the pre-registered validation pipeline (R, B, V1-V6) and how the strategy
+      revisions that reached it fared. The pass bars are gate.yaml's, fixed before results.
+    identity: stage
+    properties:
+      stage: {datatype: string, role: natural_key, required: true}
+      revisions: {datatype: integer, role: quantity}
+      passed: {datatype: integer, role: quantity}
+      failed: {datatype: integer, role: quantity}
+
+  # --- broker (Zerodha Kite, read-only; ADR-0010) --------------------------
+  # Snapshots of the user's own account, landed from Kite MCP read results.
+  # Personal financial data: local warehouse only, never committed or reported
+  # outside the portfolio review.
+  BrokerAccount:
+    label: BrokerAccount
+    parent: Agreement
+    description: One brokerage account's entitlements (exchanges, products, order types). Identified by a one-way reference, never by the client ID, name or email.
+    identity: account_ref
+    properties:
+      account_ref: {datatype: string, role: natural_key, required: true}
+      broker: {datatype: string, role: status_enum}
+      user_type: {datatype: string, role: status_enum}
+      exchanges: {datatype: string, role: free_text}
+      products: {datatype: string, role: free_text}
+
+  Holding:
+    label: Holding
+    parent: Event
+    description: One demat (or mutual fund) holding of one instrument on one snapshot date, with cost, value and unrealised P&L.
+    identity: holding_id
+    properties:
+      holding_id: {datatype: string, role: natural_key, required: true}
+      account_ref: {datatype: string, role: foreign_key, required: true}
+      snapshot_date: {datatype: date, role: event_time, required: true}
+      tradingsymbol: {datatype: string, role: foreign_key, required: true}
+      quantity: {datatype: integer, role: quantity, description: Shares for equities; mutual fund units are fractional and stay in their own model.}
+      average_price: {datatype: decimal, role: unit_price}
+      last_price: {datatype: decimal, role: unit_price}
+      market_value: {datatype: decimal, role: money_amount, description: Additive across holdings within one snapshot date; never across dates.}
+      unrealised_pnl: {datatype: decimal, role: money_amount}
+
+  Position:
+    label: Position
+    parent: Event
+    description: One open position (net view) of one instrument on one snapshot date. The day and net views are never summed.
+    identity: position_id
+    properties:
+      position_id: {datatype: string, role: natural_key, required: true}
+      account_ref: {datatype: string, role: foreign_key, required: true}
+      snapshot_date: {datatype: date, role: event_time, required: true}
+      tradingsymbol: {datatype: string, role: foreign_key, required: true}
+      product: {datatype: string, role: status_enum}
+      quantity: {datatype: integer, role: quantity, description: Signed; negative is short (F&O only).}
+      pnl: {datatype: decimal, role: money_amount}
+
+  FundsSnapshot:
+    label: FundsSnapshot
+    parent: Event
+    description: Available and utilised funds for one account segment (equity, commodity) on one snapshot date.
+    identity: funds_id
+    properties:
+      funds_id: {datatype: string, role: natural_key, required: true}
+      account_ref: {datatype: string, role: foreign_key, required: true}
+      snapshot_date: {datatype: date, role: event_time, required: true}
+      segment: {datatype: string, role: status_enum, required: true}
+      net: {datatype: decimal, role: money_amount}
+      available_cash: {datatype: decimal, role: money_amount}
+
+  # --- live market data (Live-NSE-BSE MCP over IndianAPI; ADR-0011) --------
+  # Public market data saved from MCP read results. Point-in-time snapshots:
+  # never used in a backtest, which would need the history as it was known.
+  FundamentalMetric:
+    label: FundamentalMetric
+    parent: Event
+    description: One value IndianAPI reports for one company on one snapshot date (a key metric, a statement line, a price field), with its section path and raw text.
+    identity: metric_id
+    properties:
+      metric_id: {datatype: string, role: natural_key, required: true}
+      tradingsymbol: {datatype: string, role: foreign_key, required: true}
+      snapshot_date: {datatype: date, role: event_time, required: true}
+      section: {datatype: string, role: status_enum}
+      metric_key: {datatype: string, role: status_enum, required: true}
+      value_text: {datatype: string, role: free_text}
+
+  CompanyFundamentals:
+    label: CompanyFundamentals
+    parent: Event
+    description: One company's headline valuation and income numbers on one snapshot date, picked from its FundamentalMetrics by seeds/fundamental_metric_map.csv.
+    identity: fundamentals_id
+    properties:
+      fundamentals_id: {datatype: string, role: natural_key, required: true}
+      tradingsymbol: {datatype: string, role: foreign_key, required: true}
+      snapshot_date: {datatype: date, role: event_time, required: true}
+      industry: {datatype: string, role: status_enum}
+      pe_ratio: {datatype: decimal, role: ratio_statistic}
+      pb_ratio: {datatype: decimal, role: ratio_statistic}
+      dividend_yield: {datatype: decimal, role: rate_fraction}
+      roe: {datatype: decimal, role: rate_fraction}
+      eps: {datatype: decimal, role: unit_price}
+      market_cap: {datatype: decimal, role: money_amount, description: As IndianAPI reports it (INR crore). Adds across companies of one snapshot date only.}
+
+  NewsItem:
+    label: NewsItem
+    parent: Event
+    description: One news headline IndianAPI attaches to a company on one snapshot date. Headline and link only.
+    identity: news_id
+    properties:
+      news_id: {datatype: string, role: natural_key, required: true}
+      tradingsymbol: {datatype: string, role: foreign_key, required: true}
+      snapshot_date: {datatype: date, role: event_time, required: true}
+      headline: {datatype: string, role: free_text, required: true}
+      url: {datatype: string, role: free_text}
+
+  MarketMover:
+    label: MarketMover
+    parent: Event
+    description: One instrument's place on one market list (trending gainers or losers, 52-week highs or lows, most active, price shockers) on one snapshot date.
+    identity: mover_id
+    properties:
+      mover_id: {datatype: string, role: natural_key, required: true}
+      snapshot_date: {datatype: date, role: event_time, required: true}
+      list_name: {datatype: string, role: status_enum, required: true}
+      tradingsymbol: {datatype: string, role: foreign_key}
+      last_price: {datatype: decimal, role: unit_price}
+      percent_change: {datatype: decimal, role: return_fraction}
+
+  MarketDataDocument:
+    label: MarketDataDocument
+    parent: Event
+    description: One saved Live-NSE-BSE tool result, verbatim, on one snapshot date.
+    identity: document_id
+    properties:
+      document_id: {datatype: string, role: natural_key, required: true}
+      snapshot_date: {datatype: date, role: event_time, required: true}
+      tool: {datatype: string, role: status_enum, required: true}
+      payload: {datatype: string, role: free_text}
+
+roles:
+  unit_price:
+    datatype: decimal
+    review: distribution
+    description: Price or level of one unit. Non-additive — never summed across rows. Qualified by a sibling currency_code. Passes staging unrounded.
+  return_fraction:
+    datatype: decimal
+    review: distribution
+    description: A period return as a fraction (0.012 = 1.2%). Compounds, never sums across instruments; averaging is a measure, not a total.
+  ratio_statistic:
+    datatype: decimal
+    review: distribution
+    description: A dimensionless statistic (Sharpe, volatility, turnover, RSI). Never summed; compared, ranked or averaged with care.
+  probability:
+    datatype: decimal
+    review: distribution
+    description: A probability in [0, 1] (classifier output, deflated Sharpe, PBO). Tested with `between 0 and 1`.
+  rate_fraction:
+    datatype: decimal
+    review: distribution
+    description: A proportion stored as a fraction — 0.15 means 15%. Drawdowns are negative fractions.
+  weight:
+    datatype: decimal
+    review: distribution
+    description: A portfolio weight as a fraction of capital. Sums to gross exposure within one strategy and session only.
+  flag:
+    datatype: boolean
+    description: A true/false state of the row. Passes through staging; never aggregated.
+  reference_date:
+    datatype: date
+    description: A date the row refers to that is not its own event time (a window boundary). No freshness monitor.
+  ordinal:
+    datatype: integer
+    description: A position in an ordered list (a rank on a market list, a value's place in a payload). Ordered and compared, never summed or averaged; a part of the row's key, never the key itself.
+
+relations:
+  - name: instrument_listed_on_exchange
+    label: is listed on
+    inverse: lists
+    domain: Instrument
+    range: Exchange
+    cardinality: MANY_TO_ONE
+    description: Every instrument has one primary listing.
+
+  - name: price_bar_of_instrument
+    label: prices
+    inverse: is priced by
+    domain: PriceBar
+    range: Instrument
+    cardinality: MANY_TO_ONE
+    description: Every session bar belongs to exactly one instrument.
+
+  - name: price_bar_on_exchange
+    label: is quoted on
+    inverse: quotes
+    domain: PriceBar
+    range: Exchange
+    cardinality: MANY_TO_ONE
+    description: The venue whose official close the bar carries.
+
+  - name: index_level_of_market_index
+    label: levels
+    inverse: is levelled by
+    domain: IndexLevel
+    range: MarketIndex
+    cardinality: MANY_TO_ONE
+    description: Every index level belongs to exactly one index.
+
+  - name: market_feature_of_instrument
+    label: describes
+    inverse: is described by
+    domain: MarketFeature
+    range: Instrument
+    cardinality: MANY_TO_ONE
+    description: A feature row is one instrument's state after one session close.
+
+  - name: market_feature_from_price_bar
+    label: is computed from
+    inverse: computes
+    domain: MarketFeature
+    range: PriceBar
+    cardinality: ONE_TO_ONE
+    description: One feature row per daily bar, from bars up to that session's close.
+
+  - name: strategy_implements_card
+    label: implements
+    inverse: is implemented by
+    domain: Strategy
+    range: StrategyCard
+    cardinality: MANY_TO_ONE
+    description: Optional — a strategy names the published card whose idea it tests. Strategies without a card cite a paper.
+
+  - name: backtest_trial_of_strategy
+    label: tests
+    inverse: is tested by
+    domain: BacktestTrial
+    range: Strategy
+    cardinality: MANY_TO_ONE
+    description: Every trial is one stage of one strategy revision.
+
+  - name: signal_of_strategy
+    label: is emitted by
+    inverse: emits
+    domain: Signal
+    range: Strategy
+    cardinality: MANY_TO_ONE
+    description: Only validated strategies emit signals.
+
+  - name: signal_for_instrument
+    label: targets
+    inverse: is targeted by
+    domain: Signal
+    range: Instrument
+    cardinality: MANY_TO_ONE
+    description: A signal is one instrument's target weight.
+
+  - name: model_forecast_for_instrument
+    label: forecasts
+    inverse: is forecast by
+    domain: ModelForecast
+    range: Instrument
+    cardinality: MANY_TO_ONE
+    description: A forecast is one model's probability for one instrument and session.
+
+  - name: market_regime_of_market_index
+    label: classifies
+    inverse: is classified by
+    domain: MarketRegime
+    range: MarketIndex
+    cardinality: MANY_TO_ONE
+    description: Regimes are fitted on the benchmark index only.
+
+  - name: holding_in_broker_account
+    label: is held in
+    inverse: holds
+    domain: Holding
+    range: BrokerAccount
+    cardinality: MANY_TO_ONE
+    description: Every holding snapshot belongs to one account.
+
+  - name: holding_of_instrument
+    label: is a holding of
+    inverse: is held as
+    domain: Holding
+    range: Instrument
+    cardinality: MANY_TO_ONE
+    description: Optional — only holdings inside the desk's universe resolve to an Instrument; the rest keep their trading symbol.
+
+  - name: position_in_broker_account
+    label: is open in
+    inverse: has open
+    domain: Position
+    range: BrokerAccount
+    cardinality: MANY_TO_ONE
+    description: Every position snapshot belongs to one account.
+
+  - name: holding_on_exchange
+    label: is quoted on
+    inverse: quotes
+    domain: Holding
+    range: Exchange
+    cardinality: MANY_TO_ONE
+    description: The exchange Kite values the holding on (NSE or BSE).
+
+  - name: position_of_instrument
+    label: is a position in
+    inverse: is held as a position
+    domain: Position
+    range: Instrument
+    cardinality: MANY_TO_ONE
+    description: Optional, as for Holding — only positions inside the desk's universe resolve to an Instrument.
+
+  - name: position_on_exchange
+    label: is open on
+    inverse: has open
+    domain: Position
+    range: Exchange
+    cardinality: MANY_TO_ONE
+    description: The exchange (or segment, such as NFO) the position is open on.
+
+  - name: funds_snapshot_of_broker_account
+    label: funds
+    inverse: is funded by
+    domain: FundsSnapshot
+    range: BrokerAccount
+    cardinality: MANY_TO_ONE
+    description: One row per account segment per snapshot date.
+
+  - name: fundamental_metric_of_instrument
+    label: reports on
+    inverse: is reported by
+    domain: FundamentalMetric
+    range: Instrument
+    cardinality: MANY_TO_ONE
+    description: Optional — only companies in the desk's universe resolve to an Instrument; the rest keep their trading symbol.
+
+  - name: company_fundamentals_of_instrument
+    label: values
+    inverse: is valued by
+    domain: CompanyFundamentals
+    range: Instrument
+    cardinality: MANY_TO_ONE
+    description: Optional, as for FundamentalMetric.
+
+  - name: news_item_about_instrument
+    label: is about
+    inverse: is in the news as
+    domain: NewsItem
+    range: Instrument
+    cardinality: MANY_TO_ONE
+    description: Optional, as for FundamentalMetric.
+
+  - name: market_mover_of_instrument
+    label: ranks
+    inverse: is ranked by
+    domain: MarketMover
+    range: Instrument
+    cardinality: MANY_TO_ONE
+    description: Optional — list rows resolve by ticker; rows without a recognisable ticker keep the company name only.
+
+  # --- derived by dbt ------------------------------------------------------
+  - name: index_level_on_trading_session
+    label: is printed in
+    inverse: prints
+    domain: IndexLevel
+    range: TradingSession
+    cardinality: MANY_TO_ONE
+    description: A session exists because the benchmark printed a level that day.
+
+  - name: price_bar_on_trading_session
+    label: trades in
+    inverse: trades
+    domain: PriceBar
+    range: TradingSession
+    cardinality: MANY_TO_ONE
+    description: Every daily bar falls on one observed session.
+
+  - name: market_state_of_market_index
+    label: reads
+    inverse: is read by
+    domain: MarketState
+    range: MarketIndex
+    cardinality: MANY_TO_ONE
+    description: The state is read from the benchmark index only.
+
+  - name: market_state_from_index_level
+    label: is computed from
+    inverse: computes
+    domain: MarketState
+    range: IndexLevel
+    cardinality: ONE_TO_ONE
+    description: One state per benchmark level, from data up to that session's close.
+
+  - name: market_regime_beside_market_state
+    label: is compared with
+    inverse: is the baseline for
+    domain: MarketRegime
+    range: MarketState
+    cardinality: ONE_TO_ONE
+    description: The learned regime and the rule-based state of the same session, side by side.
+
+  - name: strategy_revision_of_strategy
+    label: is a revision of
+    inverse: has revision
+    domain: StrategyRevision
+    range: Strategy
+    cardinality: MANY_TO_ONE
+    description: A strategy is revised, never repaired; each revision is judged on its own.
+
+  - name: backtest_trial_of_strategy_revision
+    label: tests
+    inverse: is tested by
+    domain: BacktestTrial
+    range: StrategyRevision
+    cardinality: MANY_TO_ONE
+    description: Every ledger trial belongs to one revision; the revision's outcome is read from its trials.
+
+  - name: backtest_trial_at_validation_stage
+    label: runs at
+    inverse: runs
+    domain: BacktestTrial
+    range: ValidationStage
+    cardinality: MANY_TO_ONE
+    description: Every trial runs one stage of the pipeline.

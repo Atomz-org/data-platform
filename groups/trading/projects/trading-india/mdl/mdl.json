@@ -1,0 +1,2740 @@
+{
+  "catalog": "trading",
+  "schema": "trading_india",
+  "dataSource": "DUCKDB",
+  "layoutVersion": 1,
+  "models": [
+    {
+      "name": "dim_broker_accounts",
+      "tableReference": {
+        "schema": "marts",
+        "table": "dim_broker_accounts"
+      },
+      "columns": [
+        {
+          "name": "account_ref",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "broker",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "status_enum"
+          }
+        },
+        {
+          "name": "has_fno_product",
+          "type": "BOOLEAN",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "flag"
+          }
+        },
+        {
+          "name": "as_of_date",
+          "type": "DATE",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "reference_date"
+          }
+        }
+      ],
+      "primaryKey": "account_ref",
+      "properties": {
+        "description": "Each Kite account's latest entitlements (no personal identifiers).",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "dim_exchanges",
+      "tableReference": {
+        "schema": "marts",
+        "table": "dim_exchanges"
+      },
+      "columns": [
+        {
+          "name": "exchange_code",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        }
+      ],
+      "primaryKey": "exchange_code",
+      "properties": {
+        "description": "",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "dim_instruments",
+      "tableReference": {
+        "schema": "marts",
+        "table": "dim_instruments"
+      },
+      "columns": [
+        {
+          "name": "instrument_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "sector",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "status_enum"
+          }
+        },
+        {
+          "name": "exchange_code",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        }
+      ],
+      "primaryKey": "instrument_id",
+      "properties": {
+        "description": "The traded universe (current NIFTY 50 large caps; carries survivorship bias on live data, ADR-0003).",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "dim_market_indices",
+      "tableReference": {
+        "schema": "marts",
+        "table": "dim_market_indices"
+      },
+      "columns": [
+        {
+          "name": "index_code",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        }
+      ],
+      "primaryKey": "index_code",
+      "properties": {
+        "description": "",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "dim_strategies",
+      "tableReference": {
+        "schema": "marts",
+        "table": "dim_strategies"
+      },
+      "columns": [
+        {
+          "name": "strategy_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "research_status",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {}
+        }
+      ],
+      "primaryKey": "strategy_id",
+      "properties": {
+        "description": "Implemented strategies, the published card each implements, and their latest research status.",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "dim_trading_calendar",
+      "tableReference": {
+        "schema": "marts",
+        "table": "dim_trading_calendar"
+      },
+      "columns": [
+        {
+          "name": "trade_date",
+          "type": "TIMESTAMP",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "event_time"
+          }
+        },
+        {
+          "name": "session_index",
+          "type": "BIGINT",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ordinal"
+          }
+        },
+        {
+          "name": "is_month_end_session",
+          "type": "BOOLEAN",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "flag"
+          }
+        },
+        {
+          "name": "is_week_end_session",
+          "type": "BOOLEAN",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "flag"
+          }
+        },
+        {
+          "name": "days_since_prior_session",
+          "type": "BIGINT",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "quantity"
+          }
+        }
+      ],
+      "properties": {
+        "description": "Observed NSE sessions (days the benchmark printed). Holidays are absences, never a hard-coded list.",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_account_funds_daily",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_account_funds_daily"
+      },
+      "columns": [
+        {
+          "name": "funds_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "account_ref",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "snapshot_date",
+          "type": "TIMESTAMP",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "event_time"
+          }
+        },
+        {
+          "name": "segment",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "status_enum"
+          }
+        },
+        {
+          "name": "net",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "money_amount"
+          }
+        },
+        {
+          "name": "available_cash",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "money_amount"
+          }
+        }
+      ],
+      "primaryKey": "funds_id",
+      "properties": {
+        "description": "Funds per account segment per snapshot.",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_backtest_trials",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_backtest_trials"
+      },
+      "columns": [
+        {
+          "name": "trial_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "strategy_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "deflated_sharpe",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {}
+        },
+        {
+          "name": "pbo",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {}
+        }
+      ],
+      "primaryKey": "trial_id",
+      "properties": {
+        "description": "Every validation-stage trial from the append-only ledger.",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_broker_prices_daily",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_broker_prices_daily"
+      },
+      "columns": [
+        {
+          "name": "candle_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "tradingsymbol",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "trade_date",
+          "type": "TIMESTAMP",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "event_time"
+          }
+        },
+        {
+          "name": "close_price",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "unit_price"
+          }
+        },
+        {
+          "name": "log_ret_1d",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction"
+          }
+        }
+      ],
+      "primaryKey": "candle_id",
+      "properties": {
+        "description": "Kite daily closes and log returns for the holdings and NIFTY50.",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_daily_bars",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_daily_bars"
+      },
+      "columns": [
+        {
+          "name": "bar_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "instrument_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "trade_date",
+          "type": "TIMESTAMP",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "event_time"
+          }
+        },
+        {
+          "name": "close_price",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "unit_price"
+          }
+        },
+        {
+          "name": "adj_close_price",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "unit_price"
+          }
+        },
+        {
+          "name": "volume",
+          "type": "BIGINT",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "quantity"
+          }
+        },
+        {
+          "name": "ret_1d",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction"
+          }
+        },
+        {
+          "name": "log_ret_1d",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction"
+          }
+        }
+      ],
+      "primaryKey": "bar_id",
+      "properties": {
+        "description": "One row per instrument per session with adjusted prices and returns. Prices never summed.",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_feature_store_daily",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_feature_store_daily"
+      },
+      "columns": [
+        {
+          "name": "feature_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "instrument_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "trade_date",
+          "type": "TIMESTAMP",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "event_time"
+          }
+        },
+        {
+          "name": "ret_1d",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction",
+            "description": "Close-to-close return"
+          }
+        },
+        {
+          "name": "ret_5d",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction",
+            "description": "5-session return"
+          }
+        },
+        {
+          "name": "ret_21d",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction",
+            "description": "21-session return"
+          }
+        },
+        {
+          "name": "ret_63d",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction",
+            "description": "63-session return"
+          }
+        },
+        {
+          "name": "ret_126d",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction",
+            "description": "126-session return"
+          }
+        },
+        {
+          "name": "ret_252d",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction",
+            "description": "252-session return"
+          }
+        },
+        {
+          "name": "mom_12_1",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction",
+            "description": "Return from t-252 to t-21 (Jegadeesh-Titman)"
+          }
+        },
+        {
+          "name": "vol_21",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ratio_statistic",
+            "description": "21-session stdev of log returns"
+          }
+        },
+        {
+          "name": "vol_63",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ratio_statistic",
+            "description": "63-session stdev of log returns"
+          }
+        },
+        {
+          "name": "parkinson_vol_21",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ratio_statistic",
+            "description": "Parkinson high-low volatility"
+          }
+        },
+        {
+          "name": "atr_14_pct",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ratio_statistic",
+            "description": "14-session average true range / close"
+          }
+        },
+        {
+          "name": "rsi_14",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ratio_statistic",
+            "description": "Cutler's 14-session RSI (0-100)"
+          }
+        },
+        {
+          "name": "bb_z_20",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ratio_statistic",
+            "description": "Bollinger z-score over 20 sessions"
+          }
+        },
+        {
+          "name": "ppo_12_26",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ratio_statistic",
+            "description": "12/26-session moving-average oscillator"
+          }
+        },
+        {
+          "name": "dist_52w_high",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction",
+            "description": "Close / 252-session high - 1 (George-Hwang)"
+          }
+        },
+        {
+          "name": "volume_z_21",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ratio_statistic",
+            "description": "Volume z-score over 21 sessions"
+          }
+        },
+        {
+          "name": "ma_50_gap",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction",
+            "description": "Close / 50-session average - 1"
+          }
+        },
+        {
+          "name": "ma_200_gap",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction",
+            "description": "Close / 200-session average - 1"
+          }
+        },
+        {
+          "name": "beta_60",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ratio_statistic",
+            "description": "60-session beta to NIFTY 50"
+          }
+        },
+        {
+          "name": "rel_strength_63",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction",
+            "description": "63-session return minus NIFTY 50's"
+          }
+        },
+        {
+          "name": "xs_rank_mom_12_1",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "probability",
+            "description": "Cross-sectional percentile of mom_12_1"
+          }
+        },
+        {
+          "name": "xs_rank_vol_63",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "probability",
+            "description": "Cross-sectional percentile of vol_63"
+          }
+        }
+      ],
+      "primaryKey": "feature_id",
+      "properties": {
+        "description": "The ML feature store. One row per instrument per session; every feature uses data up to that session's close only. Strategies and models read it through science/panel.py and declare which columns they use (knowledge-graph edges).",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_index_daily",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_index_daily"
+      },
+      "columns": [
+        {
+          "name": "index_bar_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "close_level",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "unit_price"
+          }
+        }
+      ],
+      "primaryKey": "index_bar_id",
+      "properties": {
+        "description": "",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_market_movers_daily",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_market_movers_daily"
+      },
+      "columns": [
+        {
+          "name": "mover_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "snapshot_date",
+          "type": "TIMESTAMP",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "event_time"
+          }
+        },
+        {
+          "name": "tool",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "status_enum"
+          }
+        },
+        {
+          "name": "list_name",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "status_enum"
+          }
+        },
+        {
+          "name": "rank",
+          "type": "BIGINT",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ordinal"
+          }
+        },
+        {
+          "name": "tradingsymbol",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "instrument_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "company_name",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "free_text"
+          }
+        },
+        {
+          "name": "last_price",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "unit_price"
+          }
+        },
+        {
+          "name": "percent_change",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction"
+          }
+        },
+        {
+          "name": "volume",
+          "type": "BIGINT",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "quantity"
+          }
+        },
+        {
+          "name": "year_high",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "unit_price"
+          }
+        },
+        {
+          "name": "year_low",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "unit_price"
+          }
+        },
+        {
+          "name": "exchange_code",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "in_research_universe",
+          "type": "BOOLEAN",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "flag"
+          }
+        }
+      ],
+      "primaryKey": "mover_id",
+      "properties": {
+        "description": "Instruments on IndianAPI's market lists per snapshot (trending, 52-week, most active, price shockers).",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_market_regimes_daily",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_market_regimes_daily"
+      },
+      "columns": [
+        {
+          "name": "regime_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {}
+        }
+      ],
+      "primaryKey": "regime_id",
+      "properties": {
+        "description": "Learned (GMM) regimes and GARCH volatility beside the rule-based state.",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_market_state_daily",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_market_state_daily"
+      },
+      "columns": [
+        {
+          "name": "market_state_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "index_code",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "trade_date",
+          "type": "TIMESTAMP",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "event_time"
+          }
+        },
+        {
+          "name": "close_level",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "unit_price"
+          }
+        },
+        {
+          "name": "vol_21_annualized",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ratio_statistic"
+          }
+        },
+        {
+          "name": "vol_percentile_1y",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "rate_fraction"
+          }
+        },
+        {
+          "name": "trend_state",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "status_enum"
+          }
+        },
+        {
+          "name": "volatility_state",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "status_enum"
+          }
+        }
+      ],
+      "primaryKey": "market_state_id",
+      "properties": {
+        "description": "Rule-based benchmark state (trailing volatility percentile, 200-session trend); the baseline for learned regimes.",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_model_forecasts_daily",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_model_forecasts_daily"
+      },
+      "columns": [
+        {
+          "name": "forecast_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {}
+        },
+        {
+          "name": "prob_up",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "probability"
+          }
+        }
+      ],
+      "primaryKey": "forecast_id",
+      "properties": {
+        "description": "Walk-forward out-of-sample model probabilities with the realised 10-session return.",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_portfolio_holdings_daily",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_portfolio_holdings_daily"
+      },
+      "columns": [
+        {
+          "name": "holding_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "account_ref",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "snapshot_date",
+          "type": "TIMESTAMP",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "event_time"
+          }
+        },
+        {
+          "name": "tradingsymbol",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "quantity",
+          "type": "BIGINT",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "quantity"
+          }
+        },
+        {
+          "name": "average_price",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "unit_price"
+          }
+        },
+        {
+          "name": "last_price",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "unit_price"
+          }
+        },
+        {
+          "name": "market_value",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "money_amount"
+          }
+        },
+        {
+          "name": "cost_value",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "money_amount"
+          }
+        },
+        {
+          "name": "unrealised_pnl",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "money_amount"
+          }
+        },
+        {
+          "name": "return_on_cost",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction"
+          }
+        },
+        {
+          "name": "day_change_fraction",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction"
+          }
+        },
+        {
+          "name": "portfolio_weight",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "weight"
+          }
+        },
+        {
+          "name": "sector",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "status_enum"
+          }
+        },
+        {
+          "name": "in_research_universe",
+          "type": "BOOLEAN",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "flag"
+          }
+        }
+      ],
+      "primaryKey": "holding_id",
+      "properties": {
+        "description": "Demat holdings per snapshot, valued at last price, weighted within the account, with sector and desk-universe membership. The portfolio review reads it.",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_portfolio_positions_daily",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_portfolio_positions_daily"
+      },
+      "columns": [
+        {
+          "name": "position_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "account_ref",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "snapshot_date",
+          "type": "TIMESTAMP",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "event_time"
+          }
+        },
+        {
+          "name": "quantity",
+          "type": "BIGINT",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "quantity"
+          }
+        },
+        {
+          "name": "pnl",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "money_amount"
+          }
+        },
+        {
+          "name": "in_research_universe",
+          "type": "BOOLEAN",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "flag"
+          }
+        }
+      ],
+      "primaryKey": "position_id",
+      "properties": {
+        "description": "Open positions (net view) per snapshot.",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_stock_fundamentals_daily",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_stock_fundamentals_daily"
+      },
+      "columns": [
+        {
+          "name": "fundamentals_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "snapshot_date",
+          "type": "TIMESTAMP",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "event_time"
+          }
+        },
+        {
+          "name": "tradingsymbol",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "instrument_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "company_name",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "free_text"
+          }
+        },
+        {
+          "name": "industry",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "status_enum"
+          }
+        },
+        {
+          "name": "desk_sector",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "status_enum"
+          }
+        },
+        {
+          "name": "sector_source",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "status_enum"
+          }
+        },
+        {
+          "name": "in_research_universe",
+          "type": "BOOLEAN",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "flag"
+          }
+        },
+        {
+          "name": "pe_ratio",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ratio_statistic"
+          }
+        },
+        {
+          "name": "pb_ratio",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ratio_statistic"
+          }
+        },
+        {
+          "name": "dividend_yield",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "rate_fraction"
+          }
+        },
+        {
+          "name": "roe",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "rate_fraction"
+          }
+        },
+        {
+          "name": "eps",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "unit_price"
+          }
+        },
+        {
+          "name": "market_cap",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "money_amount",
+            "description": "As IndianAPI reports it (INR crore)."
+          }
+        },
+        {
+          "name": "last_price",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "unit_price"
+          }
+        },
+        {
+          "name": "year_high",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "unit_price"
+          }
+        },
+        {
+          "name": "year_low",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "unit_price"
+          }
+        },
+        {
+          "name": "target_price",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "unit_price"
+          }
+        },
+        {
+          "name": "target_upside",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction"
+          }
+        },
+        {
+          "name": "pe_ratio_key",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "free_text"
+          }
+        },
+        {
+          "name": "dividend_yield_key",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "free_text"
+          }
+        }
+      ],
+      "primaryKey": "fundamentals_id",
+      "properties": {
+        "description": "Headline valuation and income numbers per company per snapshot, picked from IndianAPI's payload by seeds/fundamental_metric_map.csv, with the desk sector (the universe's, else IndianAPI's industry mapped by seeds/industry_sector_map.csv). Point-in-time: never used in a backtest. The portfolio review reads it.",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_stock_news",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_stock_news"
+      },
+      "columns": [
+        {
+          "name": "news_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "snapshot_date",
+          "type": "TIMESTAMP",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "event_time"
+          }
+        },
+        {
+          "name": "tradingsymbol",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "instrument_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "headline",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "free_text"
+          }
+        },
+        {
+          "name": "published",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "free_text"
+          }
+        },
+        {
+          "name": "url",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "free_text"
+          }
+        },
+        {
+          "name": "news_source",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "free_text"
+          }
+        }
+      ],
+      "primaryKey": "news_id",
+      "properties": {
+        "description": "News headlines per company per snapshot.",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_strategy_leaderboard",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_strategy_leaderboard"
+      },
+      "columns": [
+        {
+          "name": "strategy_revision_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "strategy_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "foreign_key"
+          }
+        },
+        {
+          "name": "revision",
+          "type": "BIGINT",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ordinal"
+          }
+        },
+        {
+          "name": "dev_sharpe",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ratio_statistic"
+          }
+        },
+        {
+          "name": "deflated_sharpe",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "probability"
+          }
+        },
+        {
+          "name": "pbo",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "probability"
+          }
+        },
+        {
+          "name": "holdout_sharpe",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "ratio_statistic"
+          }
+        },
+        {
+          "name": "holdout_max_drawdown",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "rate_fraction"
+          }
+        },
+        {
+          "name": "holdout_cagr",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "return_fraction"
+          }
+        },
+        {
+          "name": "outcome",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "status_enum"
+          }
+        }
+      ],
+      "primaryKey": "strategy_revision_id",
+      "properties": {
+        "description": "One row per strategy revision with development, deflated and hold-out results.",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "fct_strategy_signals_daily",
+      "tableReference": {
+        "schema": "marts",
+        "table": "fct_strategy_signals_daily"
+      },
+      "columns": [
+        {
+          "name": "signal_id",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {}
+        },
+        {
+          "name": "target_weight",
+          "type": "DECIMAL",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "weight"
+          }
+        }
+      ],
+      "primaryKey": "signal_id",
+      "properties": {
+        "description": "Target weights of validated strategies (decided at the close, executed next open).",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    },
+    {
+      "name": "rpt_research_funnel",
+      "tableReference": {
+        "schema": "marts",
+        "table": "rpt_research_funnel"
+      },
+      "columns": [
+        {
+          "name": "stage",
+          "type": "VARCHAR",
+          "isCalculated": false,
+          "notNull": true,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "natural_key"
+          }
+        },
+        {
+          "name": "revisions",
+          "type": "BIGINT",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "quantity"
+          }
+        },
+        {
+          "name": "passed",
+          "type": "BIGINT",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "quantity"
+          }
+        },
+        {
+          "name": "failed",
+          "type": "BIGINT",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "quantity"
+          }
+        },
+        {
+          "name": "warned",
+          "type": "BIGINT",
+          "isCalculated": false,
+          "notNull": false,
+          "isHidden": false,
+          "properties": {
+            "pf.role": "quantity"
+          }
+        }
+      ],
+      "primaryKey": "stage",
+      "properties": {
+        "description": "Revisions reaching, passing and failing each validation stage.",
+        "grain": "",
+        "layer": "marts",
+        "pf.project": "trading-india",
+        "pf.group": "trading"
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "name": "fct_backtest_trials_dim_strategies",
+      "models": [
+        "fct_backtest_trials",
+        "dim_strategies"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_backtest_trials.strategy_id = dim_strategies.strategy_id",
+      "properties": {
+        "pf.relation": "backtest_trial_of_strategy",
+        "pf.label": "tests",
+        "pf.inverse": "is tested by",
+        "pf.description": "Every trial is one stage of one strategy revision.",
+        "pf.also_realises": "signal_of_strategy"
+      }
+    },
+    {
+      "name": "fct_strategy_leaderboard_dim_strategies",
+      "models": [
+        "fct_strategy_leaderboard",
+        "dim_strategies"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_strategy_leaderboard.strategy_id = dim_strategies.strategy_id",
+      "properties": {
+        "pf.relation": "backtest_trial_of_strategy",
+        "pf.label": "tests",
+        "pf.inverse": "is tested by",
+        "pf.description": "Every trial is one stage of one strategy revision.",
+        "pf.also_realises": "signal_of_strategy"
+      }
+    },
+    {
+      "name": "fct_broker_prices_daily_dim_instruments",
+      "models": [
+        "fct_broker_prices_daily",
+        "dim_instruments"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_broker_prices_daily.tradingsymbol = dim_instruments.instrument_id",
+      "properties": {
+        "pf.relation": "price_bar_of_instrument",
+        "pf.label": "prices",
+        "pf.inverse": "is priced by",
+        "pf.description": "Every session bar belongs to exactly one instrument.",
+        "pf.also_realises": "holding_of_instrument, position_of_instrument, model_forecast_for_instrument, market_mover_of_instrument, news_item_about_instrument, fundamental_metric_of_instrument, signal_for_instrument"
+      }
+    },
+    {
+      "name": "fct_daily_bars_dim_instruments",
+      "models": [
+        "fct_daily_bars",
+        "dim_instruments"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_daily_bars.instrument_id = dim_instruments.instrument_id",
+      "properties": {
+        "pf.relation": "price_bar_of_instrument",
+        "pf.label": "prices",
+        "pf.inverse": "is priced by",
+        "pf.description": "Every session bar belongs to exactly one instrument.",
+        "pf.also_realises": "holding_of_instrument, position_of_instrument, model_forecast_for_instrument, market_mover_of_instrument, news_item_about_instrument, fundamental_metric_of_instrument, signal_for_instrument"
+      }
+    },
+    {
+      "name": "fct_feature_store_daily_dim_instruments",
+      "models": [
+        "fct_feature_store_daily",
+        "dim_instruments"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_feature_store_daily.instrument_id = dim_instruments.instrument_id",
+      "properties": {
+        "pf.relation": "price_bar_of_instrument",
+        "pf.label": "prices",
+        "pf.inverse": "is priced by",
+        "pf.description": "Every session bar belongs to exactly one instrument.",
+        "pf.also_realises": "holding_of_instrument, position_of_instrument, model_forecast_for_instrument, market_mover_of_instrument, news_item_about_instrument, fundamental_metric_of_instrument, signal_for_instrument"
+      }
+    },
+    {
+      "name": "fct_market_movers_daily_dim_instruments",
+      "models": [
+        "fct_market_movers_daily",
+        "dim_instruments"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_market_movers_daily.tradingsymbol = dim_instruments.instrument_id",
+      "properties": {
+        "pf.relation": "price_bar_of_instrument",
+        "pf.label": "prices",
+        "pf.inverse": "is priced by",
+        "pf.description": "Every session bar belongs to exactly one instrument.",
+        "pf.also_realises": "holding_of_instrument, position_of_instrument, model_forecast_for_instrument, market_mover_of_instrument, news_item_about_instrument, fundamental_metric_of_instrument, signal_for_instrument"
+      }
+    },
+    {
+      "name": "fct_market_movers_daily_dim_instruments__instrument_id",
+      "models": [
+        "fct_market_movers_daily",
+        "dim_instruments"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_market_movers_daily.instrument_id = dim_instruments.instrument_id",
+      "properties": {
+        "pf.relation": "price_bar_of_instrument",
+        "pf.label": "prices",
+        "pf.inverse": "is priced by",
+        "pf.description": "Every session bar belongs to exactly one instrument.",
+        "pf.also_realises": "holding_of_instrument, position_of_instrument, model_forecast_for_instrument, market_mover_of_instrument, news_item_about_instrument, fundamental_metric_of_instrument, signal_for_instrument"
+      }
+    },
+    {
+      "name": "fct_portfolio_holdings_daily_dim_instruments",
+      "models": [
+        "fct_portfolio_holdings_daily",
+        "dim_instruments"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_portfolio_holdings_daily.tradingsymbol = dim_instruments.instrument_id",
+      "properties": {
+        "pf.relation": "price_bar_of_instrument",
+        "pf.label": "prices",
+        "pf.inverse": "is priced by",
+        "pf.description": "Every session bar belongs to exactly one instrument.",
+        "pf.also_realises": "holding_of_instrument, position_of_instrument, model_forecast_for_instrument, market_mover_of_instrument, news_item_about_instrument, fundamental_metric_of_instrument, signal_for_instrument"
+      }
+    },
+    {
+      "name": "fct_stock_fundamentals_daily_dim_instruments",
+      "models": [
+        "fct_stock_fundamentals_daily",
+        "dim_instruments"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_stock_fundamentals_daily.tradingsymbol = dim_instruments.instrument_id",
+      "properties": {
+        "pf.relation": "price_bar_of_instrument",
+        "pf.label": "prices",
+        "pf.inverse": "is priced by",
+        "pf.description": "Every session bar belongs to exactly one instrument.",
+        "pf.also_realises": "holding_of_instrument, position_of_instrument, model_forecast_for_instrument, market_mover_of_instrument, news_item_about_instrument, fundamental_metric_of_instrument, signal_for_instrument"
+      }
+    },
+    {
+      "name": "fct_stock_fundamentals_daily_dim_instruments__instrument_id",
+      "models": [
+        "fct_stock_fundamentals_daily",
+        "dim_instruments"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_stock_fundamentals_daily.instrument_id = dim_instruments.instrument_id",
+      "properties": {
+        "pf.relation": "price_bar_of_instrument",
+        "pf.label": "prices",
+        "pf.inverse": "is priced by",
+        "pf.description": "Every session bar belongs to exactly one instrument.",
+        "pf.also_realises": "holding_of_instrument, position_of_instrument, model_forecast_for_instrument, market_mover_of_instrument, news_item_about_instrument, fundamental_metric_of_instrument, signal_for_instrument"
+      }
+    },
+    {
+      "name": "fct_stock_news_dim_instruments",
+      "models": [
+        "fct_stock_news",
+        "dim_instruments"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_stock_news.tradingsymbol = dim_instruments.instrument_id",
+      "properties": {
+        "pf.relation": "price_bar_of_instrument",
+        "pf.label": "prices",
+        "pf.inverse": "is priced by",
+        "pf.description": "Every session bar belongs to exactly one instrument.",
+        "pf.also_realises": "holding_of_instrument, position_of_instrument, model_forecast_for_instrument, market_mover_of_instrument, news_item_about_instrument, fundamental_metric_of_instrument, signal_for_instrument"
+      }
+    },
+    {
+      "name": "fct_stock_news_dim_instruments__instrument_id",
+      "models": [
+        "fct_stock_news",
+        "dim_instruments"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_stock_news.instrument_id = dim_instruments.instrument_id",
+      "properties": {
+        "pf.relation": "price_bar_of_instrument",
+        "pf.label": "prices",
+        "pf.inverse": "is priced by",
+        "pf.description": "Every session bar belongs to exactly one instrument.",
+        "pf.also_realises": "holding_of_instrument, position_of_instrument, model_forecast_for_instrument, market_mover_of_instrument, news_item_about_instrument, fundamental_metric_of_instrument, signal_for_instrument"
+      }
+    },
+    {
+      "name": "dim_instruments_dim_exchanges",
+      "models": [
+        "dim_instruments",
+        "dim_exchanges"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "dim_instruments.exchange_code = dim_exchanges.exchange_code",
+      "properties": {
+        "pf.relation": "price_bar_on_exchange",
+        "pf.label": "is quoted on",
+        "pf.inverse": "quotes",
+        "pf.description": "The venue whose official close the bar carries.",
+        "pf.also_realises": "holding_on_exchange, position_on_exchange"
+      }
+    },
+    {
+      "name": "fct_market_movers_daily_dim_exchanges",
+      "models": [
+        "fct_market_movers_daily",
+        "dim_exchanges"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_market_movers_daily.exchange_code = dim_exchanges.exchange_code",
+      "properties": {
+        "pf.relation": "price_bar_on_exchange",
+        "pf.label": "is quoted on",
+        "pf.inverse": "quotes",
+        "pf.description": "The venue whose official close the bar carries.",
+        "pf.also_realises": "holding_on_exchange, position_on_exchange"
+      }
+    },
+    {
+      "name": "fct_account_funds_daily_dim_broker_accounts",
+      "models": [
+        "fct_account_funds_daily",
+        "dim_broker_accounts"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_account_funds_daily.account_ref = dim_broker_accounts.account_ref",
+      "properties": {
+        "pf.relation": "holding_in_broker_account",
+        "pf.label": "is held in",
+        "pf.inverse": "holds",
+        "pf.description": "Every holding snapshot belongs to one account.",
+        "pf.also_realises": "funds_snapshot_of_broker_account, position_in_broker_account"
+      }
+    },
+    {
+      "name": "fct_portfolio_holdings_daily_dim_broker_accounts",
+      "models": [
+        "fct_portfolio_holdings_daily",
+        "dim_broker_accounts"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_portfolio_holdings_daily.account_ref = dim_broker_accounts.account_ref",
+      "properties": {
+        "pf.relation": "holding_in_broker_account",
+        "pf.label": "is held in",
+        "pf.inverse": "holds",
+        "pf.description": "Every holding snapshot belongs to one account.",
+        "pf.also_realises": "funds_snapshot_of_broker_account, position_in_broker_account"
+      }
+    },
+    {
+      "name": "fct_portfolio_positions_daily_dim_broker_accounts",
+      "models": [
+        "fct_portfolio_positions_daily",
+        "dim_broker_accounts"
+      ],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fct_portfolio_positions_daily.account_ref = dim_broker_accounts.account_ref",
+      "properties": {
+        "pf.relation": "holding_in_broker_account",
+        "pf.label": "is held in",
+        "pf.inverse": "holds",
+        "pf.description": "Every holding snapshot belongs to one account.",
+        "pf.also_realises": "funds_snapshot_of_broker_account, position_in_broker_account"
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "dim_instruments_view",
+      "statement": "select\n  dim_instruments.instrument_id,\n  dim_instruments.sector,\n  dim_instruments.exchange_code,\n  dim_exchanges.exchange_code as exchanges_exchange_code\nfrom dim_instruments\n  left join dim_exchanges on dim_instruments.exchange_code = dim_exchanges.exchange_code",
+      "properties": {
+        "pf.exposures": "research_loop",
+        "pf.exposure_types": "application",
+        "pf.owners": "trading-science-desk",
+        "pf.description": "The traded universe (current NIFTY 50 large caps; carries survivorship bias on live data, ADR-0003).",
+        "pf.grain": ""
+      }
+    },
+    {
+      "name": "fct_feature_store_daily_view",
+      "statement": "select\n  fct_feature_store_daily.feature_id,\n  fct_feature_store_daily.instrument_id,\n  fct_feature_store_daily.trade_date,\n  fct_feature_store_daily.ret_1d,\n  fct_feature_store_daily.ret_5d,\n  fct_feature_store_daily.ret_21d,\n  fct_feature_store_daily.ret_63d,\n  fct_feature_store_daily.ret_126d,\n  fct_feature_store_daily.ret_252d,\n  fct_feature_store_daily.mom_12_1,\n  fct_feature_store_daily.vol_21,\n  fct_feature_store_daily.vol_63,\n  fct_feature_store_daily.parkinson_vol_21,\n  fct_feature_store_daily.atr_14_pct,\n  fct_feature_store_daily.rsi_14,\n  fct_feature_store_daily.bb_z_20,\n  fct_feature_store_daily.ppo_12_26,\n  fct_feature_store_daily.dist_52w_high,\n  fct_feature_store_daily.volume_z_21,\n  fct_feature_store_daily.ma_50_gap,\n  fct_feature_store_daily.ma_200_gap,\n  fct_feature_store_daily.beta_60,\n  fct_feature_store_daily.rel_strength_63,\n  fct_feature_store_daily.xs_rank_mom_12_1,\n  fct_feature_store_daily.xs_rank_vol_63,\n  dim_instruments.instrument_id as instruments_instrument_id,\n  dim_instruments.sector,\n  dim_instruments.exchange_code\nfrom fct_feature_store_daily\n  left join dim_instruments on fct_feature_store_daily.instrument_id = dim_instruments.instrument_id",
+      "properties": {
+        "pf.exposures": "research_loop",
+        "pf.exposure_types": "application",
+        "pf.owners": "trading-science-desk",
+        "pf.description": "The ML feature store. One row per instrument per session; every feature uses data up to that session's close only. Strategies and models read it through science/panel.py and declare which columns they use (knowledge-graph edges).",
+        "pf.grain": ""
+      }
+    },
+    {
+      "name": "fct_index_daily_view",
+      "statement": "select\n  fct_index_daily.index_bar_id,\n  fct_index_daily.close_level\nfrom fct_index_daily",
+      "properties": {
+        "pf.exposures": "research_loop",
+        "pf.exposure_types": "application",
+        "pf.owners": "trading-science-desk",
+        "pf.description": "",
+        "pf.grain": ""
+      }
+    },
+    {
+      "name": "fct_strategy_leaderboard_view",
+      "statement": "select\n  fct_strategy_leaderboard.strategy_revision_id,\n  fct_strategy_leaderboard.strategy_id,\n  fct_strategy_leaderboard.revision,\n  fct_strategy_leaderboard.dev_sharpe,\n  fct_strategy_leaderboard.deflated_sharpe,\n  fct_strategy_leaderboard.pbo,\n  fct_strategy_leaderboard.holdout_sharpe,\n  fct_strategy_leaderboard.holdout_max_drawdown,\n  fct_strategy_leaderboard.holdout_cagr,\n  fct_strategy_leaderboard.outcome,\n  dim_strategies.strategy_id as strategies_strategy_id,\n  dim_strategies.research_status\nfrom fct_strategy_leaderboard\n  left join dim_strategies on fct_strategy_leaderboard.strategy_id = dim_strategies.strategy_id",
+      "properties": {
+        "pf.exposures": "strategy_leaderboard",
+        "pf.exposure_types": "dashboard",
+        "pf.owners": "trading-science-desk",
+        "pf.description": "One row per strategy revision with development, deflated and hold-out results.",
+        "pf.grain": ""
+      }
+    },
+    {
+      "name": "fct_strategy_signals_daily_view",
+      "statement": "select\n  fct_strategy_signals_daily.signal_id,\n  fct_strategy_signals_daily.target_weight\nfrom fct_strategy_signals_daily",
+      "properties": {
+        "pf.exposures": "strategy_leaderboard",
+        "pf.exposure_types": "dashboard",
+        "pf.owners": "trading-science-desk",
+        "pf.description": "Target weights of validated strategies (decided at the close, executed next open).",
+        "pf.grain": ""
+      }
+    },
+    {
+      "name": "rpt_research_funnel_view",
+      "statement": "select\n  rpt_research_funnel.stage,\n  rpt_research_funnel.revisions,\n  rpt_research_funnel.passed,\n  rpt_research_funnel.failed,\n  rpt_research_funnel.warned\nfrom rpt_research_funnel",
+      "properties": {
+        "pf.exposures": "strategy_leaderboard",
+        "pf.exposure_types": "dashboard",
+        "pf.owners": "trading-science-desk",
+        "pf.description": "Revisions reaching, passing and failing each validation stage.",
+        "pf.grain": ""
+      }
+    }
+  ],
+  "cubes": [
+    {
+      "name": "fct_backtest_trials_metrics",
+      "baseObject": "fct_backtest_trials",
+      "measures": [
+        {
+          "name": "avg_deflated_sharpe",
+          "expression": "sum(deflated_sharpe) / nullif(sum(case when deflated_sharpe is not null then 1 else 0 end), 0)",
+          "type": "DOUBLE",
+          "description": "Mean deflated Sharpe",
+          "properties": {
+            "pf.metric_type": "ratio"
+          }
+        },
+        {
+          "name": "deflated_sharpe_count",
+          "expression": "sum(case when deflated_sharpe is not null then 1 else 0 end)",
+          "type": "DOUBLE",
+          "description": "Trials with a deflated Sharpe ratio (ratio component)",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        },
+        {
+          "name": "deflated_sharpe_sum",
+          "expression": "sum(deflated_sharpe)",
+          "type": "DOUBLE",
+          "description": "Sum of deflated Sharpe ratios (ratio component)",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        },
+        {
+          "name": "strategies_tried",
+          "expression": "count(distinct strategy_id)",
+          "type": "DOUBLE",
+          "description": "Strategies tried",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        },
+        {
+          "name": "trial_count",
+          "expression": "count(trial_id)",
+          "type": "DOUBLE",
+          "description": "Trials (ratio component)",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        },
+        {
+          "name": "trials",
+          "expression": "count(trial_id)",
+          "type": "DOUBLE",
+          "description": "Trials run",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        }
+      ],
+      "dimensions": [],
+      "timeDimensions": []
+    },
+    {
+      "name": "fct_daily_bars_metrics",
+      "baseObject": "fct_daily_bars",
+      "measures": [
+        {
+          "name": "avg_daily_log_return",
+          "expression": "sum(log_ret_1d) / nullif(count(bar_id), 0)",
+          "type": "DOUBLE",
+          "description": "Mean daily log return",
+          "properties": {
+            "pf.metric_type": "ratio"
+          }
+        },
+        {
+          "name": "log_return_sq_sum",
+          "expression": "sum(log_ret_1d * log_ret_1d)",
+          "type": "DOUBLE",
+          "description": "Sum of squared daily log returns (ratio component)",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        },
+        {
+          "name": "log_return_sum",
+          "expression": "sum(log_ret_1d)",
+          "type": "DOUBLE",
+          "description": "Sum of daily log returns (ratio component)",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        },
+        {
+          "name": "mean_squared_log_return",
+          "expression": "sum(log_ret_1d * log_ret_1d) / nullif(count(bar_id), 0)",
+          "type": "DOUBLE",
+          "description": "Mean squared daily log return",
+          "properties": {
+            "pf.metric_type": "ratio"
+          }
+        },
+        {
+          "name": "sessions",
+          "expression": "count(bar_id)",
+          "type": "DOUBLE",
+          "description": "Sessions",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        },
+        {
+          "name": "traded_volume",
+          "expression": "sum(volume)",
+          "type": "DOUBLE",
+          "description": "Traded volume (shares)",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        },
+        {
+          "name": "up_session_ratio",
+          "expression": "sum(case when ret_1d > 0 then 1 else 0 end) / nullif(count(bar_id), 0)",
+          "type": "DOUBLE",
+          "description": "Share of up sessions",
+          "properties": {
+            "pf.metric_type": "ratio"
+          }
+        },
+        {
+          "name": "up_sessions",
+          "expression": "sum(case when ret_1d > 0 then 1 else 0 end)",
+          "type": "DOUBLE",
+          "description": "Up sessions (ratio component)",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        }
+      ],
+      "dimensions": [],
+      "timeDimensions": [
+        {
+          "name": "trade_date",
+          "expression": "trade_date",
+          "type": "TIMESTAMP",
+          "description": ""
+        }
+      ]
+    },
+    {
+      "name": "fct_index_daily_metrics",
+      "baseObject": "fct_index_daily",
+      "measures": [
+        {
+          "name": "index_sessions",
+          "expression": "count(index_bar_id)",
+          "type": "DOUBLE",
+          "description": "Benchmark sessions (ratio component)",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        }
+      ],
+      "dimensions": [],
+      "timeDimensions": []
+    },
+    {
+      "name": "fct_market_movers_daily_metrics",
+      "baseObject": "fct_market_movers_daily",
+      "measures": [
+        {
+          "name": "market_list_appearances",
+          "expression": "count(mover_id)",
+          "type": "DOUBLE",
+          "description": "Market list appearances",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        },
+        {
+          "name": "mean_listed_percent_change",
+          "expression": "avg(percent_change)",
+          "type": "DOUBLE",
+          "description": "Mean move of listed stocks",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        }
+      ],
+      "dimensions": [
+        {
+          "name": "in_research_universe",
+          "expression": "in_research_universe",
+          "type": "VARCHAR",
+          "description": ""
+        },
+        {
+          "name": "list_name",
+          "expression": "list_name",
+          "type": "VARCHAR",
+          "description": ""
+        },
+        {
+          "name": "tool",
+          "expression": "tool",
+          "type": "VARCHAR",
+          "description": ""
+        }
+      ],
+      "timeDimensions": [
+        {
+          "name": "snapshot_date",
+          "expression": "snapshot_date",
+          "type": "TIMESTAMP",
+          "description": ""
+        }
+      ]
+    },
+    {
+      "name": "fct_model_forecasts_daily_metrics",
+      "baseObject": "fct_model_forecasts_daily",
+      "measures": [
+        {
+          "name": "forecasts",
+          "expression": "count(forecast_id)",
+          "type": "DOUBLE",
+          "description": "Forecasts (ratio component)",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        },
+        {
+          "name": "mean_forecast_probability",
+          "expression": "sum(prob_up) / nullif(count(forecast_id), 0)",
+          "type": "DOUBLE",
+          "description": "Mean forecast P(up)",
+          "properties": {
+            "pf.metric_type": "ratio"
+          }
+        },
+        {
+          "name": "prob_up_sum",
+          "expression": "sum(prob_up)",
+          "type": "DOUBLE",
+          "description": "Sum of forecast probabilities (ratio component)",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        }
+      ],
+      "dimensions": [],
+      "timeDimensions": []
+    },
+    {
+      "name": "fct_portfolio_holdings_daily_metrics",
+      "baseObject": "fct_portfolio_holdings_daily",
+      "measures": [
+        {
+          "name": "holdings_count",
+          "expression": "count(holding_id)",
+          "type": "DOUBLE",
+          "description": "Holdings",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        },
+        {
+          "name": "portfolio_cost_value",
+          "expression": "sum(cost_value)",
+          "type": "DOUBLE",
+          "description": "Portfolio cost (INR)",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        },
+        {
+          "name": "portfolio_market_value",
+          "expression": "sum(market_value)",
+          "type": "DOUBLE",
+          "description": "Portfolio market value (INR)",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        },
+        {
+          "name": "portfolio_return_on_cost",
+          "expression": "sum(unrealised_pnl) / nullif(sum(cost_value), 0)",
+          "type": "DOUBLE",
+          "description": "Return on cost",
+          "properties": {
+            "pf.metric_type": "ratio"
+          }
+        },
+        {
+          "name": "portfolio_unrealised_pnl",
+          "expression": "sum(unrealised_pnl)",
+          "type": "DOUBLE",
+          "description": "Unrealised P&L (INR)",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        }
+      ],
+      "dimensions": [
+        {
+          "name": "in_research_universe",
+          "expression": "in_research_universe",
+          "type": "VARCHAR",
+          "description": ""
+        },
+        {
+          "name": "sector",
+          "expression": "sector",
+          "type": "VARCHAR",
+          "description": ""
+        }
+      ],
+      "timeDimensions": [
+        {
+          "name": "snapshot_date",
+          "expression": "snapshot_date",
+          "type": "TIMESTAMP",
+          "description": ""
+        }
+      ]
+    },
+    {
+      "name": "fct_stock_fundamentals_daily_metrics",
+      "baseObject": "fct_stock_fundamentals_daily",
+      "measures": [
+        {
+          "name": "companies_with_fundamentals",
+          "expression": "count(distinct tradingsymbol)",
+          "type": "DOUBLE",
+          "description": "Companies with fundamentals",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        },
+        {
+          "name": "mean_dividend_yield",
+          "expression": "avg(dividend_yield)",
+          "type": "DOUBLE",
+          "description": "Mean dividend yield",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        },
+        {
+          "name": "median_pe_ratio",
+          "expression": "percentile_cont(0.5) within group (order by pe_ratio)",
+          "type": "DOUBLE",
+          "description": "Median P/E",
+          "properties": {
+            "pf.metric_type": "simple"
+          }
+        }
+      ],
+      "dimensions": [
+        {
+          "name": "desk_sector",
+          "expression": "desk_sector",
+          "type": "VARCHAR",
+          "description": ""
+        },
+        {
+          "name": "in_research_universe",
+          "expression": "in_research_universe",
+          "type": "VARCHAR",
+          "description": ""
+        },
+        {
+          "name": "industry",
+          "expression": "industry",
+          "type": "VARCHAR",
+          "description": ""
+        }
+      ],
+      "timeDimensions": [
+        {
+          "name": "snapshot_date",
+          "expression": "snapshot_date",
+          "type": "TIMESTAMP",
+          "description": ""
+        }
+      ]
+    }
+  ]
+}

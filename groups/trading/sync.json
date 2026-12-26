@@ -1,0 +1,8 @@
+{
+  "source": "Trading-Science-Hub/trading-science-tree",
+  "commit": "7a7e67336fe7b590ac7e46276e845c0645960ba7c9b459c42f74bcebefd75fb2",
+  "engine": "Atomz-org/data-platform",
+  "engine_commit": "89817c79b768caab8020a7ef6f27588362255f10",
+  "written_by": "tst platform publish (ADR-0013)",
+  "note": "Generated. Edit the group in Trading-Science-Hub/trading-science-tree; a change made here is replaced by the next sync."
+}

@@ -1,0 +1,403 @@
+version: 2
+resources:
+- resource: backtest_trials
+  concept: BacktestTrial
+  source: research_ledger
+  roles:
+    trial_id: natural_key
+    strategy_id: foreign_key
+    revision: quantity
+    stage: status_enum
+    verdict: status_enum
+    window_name: status_enum
+    params_json: free_text
+    started_at: event_time
+    window_start: reference_date
+    window_end: reference_date
+    sharpe: ratio_statistic
+    sortino: ratio_statistic
+    calmar: ratio_statistic
+    cagr: return_fraction
+    max_drawdown: rate_fraction
+    annual_turnover: ratio_statistic
+    deflated_sharpe: probability
+    pbo: probability
+    trades: quantity
+    n_trials: quantity
+    reasons: free_text
+    record_hash: free_text
+    data_mode: status_enum
+  rename: {}
+  links:
+    strategy_id: Strategy
+  description: 'Every trial the research loop ran, from the append-only ledger: stage,
+    window, parameters, statistics and the gate''s verdict. Nothing is deleted.'
+  grain: one validation-stage run of one strategy revision
+- resource: daily_bars
+  concept: PriceBar
+  source: market_data
+  roles:
+    bar_id: natural_key
+    instrument_id: foreign_key
+    trade_date: event_time
+    open: unit_price
+    high: unit_price
+    low: unit_price
+    close: unit_price
+    adj_close: unit_price
+    volume: quantity
+    currency: currency_code
+    exchange_code: foreign_key
+    data_mode: status_enum
+  rename:
+    open: open_price
+    high: high_price
+    low: low_price
+    close: close_price
+    adj_close: adj_close_price
+    currency: currency_code
+  links:
+    instrument_id: Instrument
+    exchange_code: Exchange
+  description: Daily OHLCV candles per NSE equity, in rupees as quoted; adj_close
+    is the source's split/dividend-adjusted close. Unadjusted, unconverted.
+  grain: one instrument per NSE session
+- resource: index_bars
+  concept: IndexLevel
+  source: market_data
+  roles:
+    index_bar_id: natural_key
+    index_code: foreign_key
+    trade_date: event_time
+    open: unit_price
+    high: unit_price
+    low: unit_price
+    close: unit_price
+    data_mode: status_enum
+  rename:
+    open: open_level
+    high: high_level
+    low: low_level
+    close: close_level
+  links:
+    index_code: MarketIndex
+  description: Daily OHLC levels for NIFTY 50, NIFTY BANK and India VIX. VIX is an
+    annualised implied-volatility percentage, not a price.
+  grain: one index per NSE session
+- resource: kite_candles
+  concept: PriceBar
+  source: kite
+  roles:
+    candle_id: natural_key
+    tradingsymbol: foreign_key
+    trade_date: event_time
+    open: unit_price
+    high: unit_price
+    low: unit_price
+    close: unit_price
+    volume: quantity
+  rename:
+    open: open_price
+    high: high_price
+    low: low_price
+    close: close_price
+  links:
+    tradingsymbol: Instrument
+  description: Daily candles from Kite (market mode=historical, interval=day) for
+    the holdings and the NIFTY 50 benchmark (tradingsymbol NIFTY50). Unadjusted, as
+    Kite serves them.
+  grain: one instrument per NSE session
+  currency: INR
+- resource: kite_holdings
+  concept: Holding
+  source: kite
+  roles:
+    holding_id: natural_key
+    account_ref: foreign_key
+    snapshot_date: event_time
+    tradingsymbol: foreign_key
+    exchange: foreign_key
+    isin: status_enum
+    instrument_token: foreign_key
+    product: status_enum
+    quantity: quantity
+    t1_quantity: quantity
+    average_price: unit_price
+    last_price: unit_price
+    close_price: unit_price
+    pnl: money_amount
+    day_change: unit_price
+    day_change_percentage: ratio_statistic
+  rename: {}
+  links:
+    account_ref: BrokerAccount
+    tradingsymbol: Instrument
+    exchange: Exchange
+  description: Demat holdings with P&L (portfolio mode=holdings, type=full), as Kite
+    reports them. quantity excludes T1 shares, which are in t1_quantity.
+  grain: one demat holding per account per snapshot date
+  currency: INR
+- resource: kite_margins
+  concept: FundsSnapshot
+  source: kite
+  roles:
+    funds_id: natural_key
+    account_ref: foreign_key
+    snapshot_date: event_time
+    segment: status_enum
+    enabled: flag
+    net: money_amount
+    available_cash: money_amount
+    opening_balance: money_amount
+    live_balance: money_amount
+    collateral: money_amount
+    utilised_debits: money_amount
+  rename: {}
+  links:
+    account_ref: BrokerAccount
+  description: 'Funds per segment (portfolio mode=margins): net, available cash and
+    debits.'
+  grain: one account segment per snapshot date
+  currency: INR
+- resource: kite_mf_holdings
+  concept: Holding
+  source: kite
+  roles:
+    holding_id: natural_key
+    account_ref: foreign_key
+    snapshot_date: event_time
+    tradingsymbol: foreign_key
+    fund: free_text
+    folio: status_enum
+    quantity: quantity
+    average_price: unit_price
+    last_price: unit_price
+    pnl: money_amount
+  rename: {}
+  links:
+    account_ref: BrokerAccount
+  description: Coin mutual fund holdings (mutual_funds mode=holdings). Units are fractional.
+  grain: one mutual fund holding per account per snapshot date
+  currency: INR
+- resource: kite_positions
+  concept: Position
+  source: kite
+  roles:
+    position_id: natural_key
+    account_ref: foreign_key
+    snapshot_date: event_time
+    tradingsymbol: foreign_key
+    exchange: foreign_key
+    product: status_enum
+    view: status_enum
+    quantity: quantity
+    overnight_quantity: quantity
+    average_price: unit_price
+    last_price: unit_price
+    close_price: unit_price
+    value: money_amount
+    pnl: money_amount
+    m2m: money_amount
+    unrealised: money_amount
+    realised: money_amount
+    buy_quantity: quantity
+    sell_quantity: quantity
+  rename: {}
+  links:
+    account_ref: BrokerAccount
+    tradingsymbol: Instrument
+    exchange: Exchange
+  description: Open positions (portfolio mode=positions). The day and net views describe
+    the same exposure and are never summed; analyse net.
+  grain: one position per view (day | net) per account per snapshot date
+  currency: INR
+- resource: kite_profile
+  concept: BrokerAccount
+  source: kite
+  roles:
+    profile_id: natural_key
+    account_ref: foreign_key
+    snapshot_date: event_time
+    broker: status_enum
+    user_type: status_enum
+    exchanges: free_text
+    products: free_text
+    order_types: free_text
+  rename: {}
+  links: {}
+  description: The account's entitlements from Kite (portfolio mode=profile). Client
+    ID, name, email and avatar are dropped before landing (ADR-0010). profile_id (snapshot
+    date and account_ref) is the row's key; account_ref names the account, as in every
+    Kite resource.
+  grain: one account per snapshot date
+- resource: market_regimes
+  concept: MarketRegime
+  source: research_ledger
+  roles:
+    regime_id: natural_key
+    index_code: foreign_key
+    regime_date: event_time
+    regime_label: status_enum
+    stress_probability: probability
+    garch_vol_forecast: ratio_statistic
+  rename: {}
+  links:
+    index_code: MarketIndex
+  description: 'Causal market regimes: a Gaussian mixture refit on an expanding window,
+    plus a GARCH(1,1) one-day volatility forecast for the benchmark.'
+  grain: one benchmark index per session
+- resource: model_forecasts
+  concept: ModelForecast
+  source: research_ledger
+  roles:
+    forecast_id: natural_key
+    model_id: status_enum
+    instrument_id: foreign_key
+    forecast_date: event_time
+    prob_up: probability
+    label: status_enum
+  rename: {}
+  links:
+    instrument_id: Instrument
+  description: Walk-forward, purged out-of-sample probabilities that the triple-barrier
+    label is a profit-take, per model in the zoo and their soft-vote ensemble.
+  grain: one model's out-of-sample forecast for one instrument on one session
+- resource: nse_bse_documents
+  concept: MarketDataDocument
+  source: nse_bse
+  roles:
+    document_id: natural_key
+    snapshot_date: event_time
+    tool: status_enum
+    subject: foreign_key
+    payload: free_text
+  rename: {}
+  links: {}
+  description: Every saved Live-NSE-BSE tool result verbatim (mutual funds, commodities,
+    industry search, forecasts, historical statistics, and the files parsed above),
+    as JSON text.
+  grain: one saved tool result per snapshot date
+- resource: nse_bse_market_movers
+  concept: MarketMover
+  source: nse_bse
+  roles:
+    mover_id: natural_key
+    snapshot_date: event_time
+    tool: status_enum
+    list_name: status_enum
+    rank: ordinal
+    ticker: foreign_key
+    company_name: free_text
+    price: free_text
+    percent_change: free_text
+    volume: free_text
+    year_high: free_text
+    year_low: free_text
+    exchange: status_enum
+    raw_item: free_text
+  rename: {}
+  links:
+    ticker: Instrument
+  description: 'Rows of IndianAPI''s market lists: trending gainers and losers, 52-week
+    highs and lows, NSE and BSE most active, price shockers. Field names are resolved
+    per endpoint; values are raw text and the item is kept in raw_item.'
+  grain: one instrument on one market list per snapshot date
+- resource: nse_bse_news
+  concept: NewsItem
+  source: nse_bse
+  roles:
+    news_id: natural_key
+    snapshot_date: event_time
+    tradingsymbol: foreign_key
+    headline: free_text
+    published: free_text
+    url: free_text
+    source: free_text
+  rename: {}
+  links:
+    tradingsymbol: Instrument
+  description: Recent news IndianAPI attaches to a company (get_stock_data). Headlines
+    and links only; the article text is not landed.
+  grain: one news item per instrument per snapshot date
+- resource: nse_bse_stock_metrics
+  concept: FundamentalMetric
+  source: nse_bse
+  roles:
+    metric_id: natural_key
+    snapshot_date: event_time
+    tradingsymbol: foreign_key
+    tool: status_enum
+    seq: ordinal
+    section: status_enum
+    metric_key: status_enum
+    display_name: free_text
+    value_text: free_text
+  rename: {}
+  links:
+    tradingsymbol: Instrument
+  description: Every scalar in IndianAPI's company payload (get_stock_data) and analyst
+    target payload (get_analyst_recommendations), with its section path and raw text
+    value. Headline ratios are picked in dbt by seeds/fundamental_metric_map.csv.
+  grain: one reported value per instrument per tool per snapshot date
+- resource: signals
+  concept: Signal
+  source: research_ledger
+  roles:
+    signal_id: natural_key
+    strategy_id: foreign_key
+    instrument_id: foreign_key
+    signal_date: event_time
+    target_weight: weight
+  rename: {}
+  links:
+    strategy_id: Strategy
+    instrument_id: Instrument
+  description: Target portfolio weights decided at the close, executed at the next
+    open. Only strategies that passed the hold-out produce signals.
+  grain: one strategy's target weight for one instrument on one session
+- resource: strategy_cards
+  concept: StrategyCard
+  source: strategy_library
+  roles:
+    card_id: natural_key
+    asset_class: status_enum
+    title: free_text
+    tagline: free_text
+    level: status_enum
+    holding_period: status_enum
+    markets: free_text
+    idea: free_text
+    rationale: free_text
+    rules: free_text
+    data_needed: free_text
+    failure_modes: free_text
+    reference: free_text
+    source_repo: status_enum
+    source_path: free_text
+    source_commit: free_text
+  rename: {}
+  links: {}
+  description: 'Strategy cards from the vendored awesome-claude-trading library: the
+    idea, its economic rationale, rules, failure modes and the original paper.'
+  grain: one published strategy idea
+- resource: strategy_registry
+  concept: Strategy
+  source: strategy_library
+  roles:
+    strategy_id: natural_key
+    family: status_enum
+    title: free_text
+    hypothesis: free_text
+    rationale: free_text
+    reference: free_text
+    card_id: foreign_key
+    rebalance: status_enum
+    requires_fno: flag
+    revision: quantity
+    features: free_text
+  rename: {}
+  links:
+    card_id: StrategyCard
+  description: Strategies this desk has implemented, with hypothesis, mechanism, paper,
+    rebalance frequency and whether they need F&O (shorting) to trade.
+  grain: one implemented strategy

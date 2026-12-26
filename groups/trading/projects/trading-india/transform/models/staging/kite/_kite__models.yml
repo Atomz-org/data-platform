@@ -1,0 +1,63 @@
+version: 2
+
+models:
+  - name: stg_kite__profile
+    description: Account entitlements per snapshot (no client ID, name or email).
+    meta: {ontology_class: BrokerAccount}
+    columns:
+      - {name: profile_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: broker, meta: {role: status_enum}}
+      - {name: has_fno_product, meta: {role: flag}}
+  - name: stg_kite__margins
+    description: Funds per account segment per snapshot.
+    meta: {ontology_class: FundsSnapshot}
+    columns:
+      - {name: funds_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: segment, meta: {role: status_enum}}
+      - {name: net, meta: {role: money_amount}}
+      - {name: available_cash, meta: {role: money_amount}}
+  - name: stg_kite__holdings
+    description: Demat holdings per snapshot; quantity includes T1 shares.
+    meta: {ontology_class: Holding}
+    columns:
+      - {name: holding_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: exchange_code, meta: {role: foreign_key, links_to: Exchange}}
+      - {name: quantity, meta: {role: quantity}}
+      - {name: average_price, meta: {role: unit_price}}
+      - {name: last_price, meta: {role: unit_price}}
+      - {name: reported_pnl, meta: {role: money_amount}}
+      - {name: day_change_fraction, meta: {role: return_fraction}}
+  - name: stg_kite__positions
+    description: Open positions per snapshot, net view only.
+    meta: {ontology_class: Position}
+    columns:
+      - {name: position_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: quantity, meta: {role: quantity}}
+      - {name: pnl, meta: {role: money_amount}}
+  - name: stg_kite__mf_holdings
+    description: Mutual fund holdings per snapshot; units are fractional.
+    meta: {ontology_class: Holding}
+    columns:
+      - {name: holding_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: units, meta: {role: quantity}}
+      - {name: last_price, meta: {role: unit_price}}
+  - name: stg_kite__candles
+    description: Daily candles from Kite for the holdings and NIFTY50.
+    meta: {ontology_class: PriceBar}
+    columns:
+      - {name: candle_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: trade_date, meta: {role: event_time}}
+      - {name: close_price, meta: {role: unit_price}}

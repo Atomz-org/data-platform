@@ -1,0 +1,63 @@
+version: 2
+
+models:
+  - name: dim_broker_accounts
+    description: Each Kite account's latest entitlements (no personal identifiers).
+    meta: {ontology_class: BrokerAccount}
+    columns:
+      - {name: account_ref, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: broker, meta: {role: status_enum}}
+      - {name: has_fno_product, meta: {role: flag}}
+      - {name: as_of_date, meta: {role: reference_date}}
+  - name: fct_portfolio_holdings_daily
+    description: >
+      Demat holdings per snapshot, valued at last price, weighted within the
+      account, with sector and desk-universe membership. The portfolio review reads it.
+    meta: {ontology_class: Holding}
+    columns:
+      - {name: holding_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: quantity, meta: {role: quantity}}
+      - {name: average_price, meta: {role: unit_price}}
+      - {name: last_price, meta: {role: unit_price}}
+      - {name: market_value, meta: {role: money_amount}}
+      - {name: cost_value, meta: {role: money_amount}}
+      - {name: unrealised_pnl, meta: {role: money_amount}}
+      - {name: return_on_cost, meta: {role: return_fraction}}
+      - {name: day_change_fraction, meta: {role: return_fraction}}
+      - name: portfolio_weight
+        meta: {role: weight}
+        data_tests: [{between: {arguments: {min_value: 0, max_value: 1.000001}}}]
+      - {name: sector, meta: {role: status_enum}}
+      - {name: in_research_universe, meta: {role: flag}}
+  - name: fct_portfolio_positions_daily
+    description: Open positions (net view) per snapshot.
+    meta: {ontology_class: Position}
+    columns:
+      - {name: position_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: quantity, meta: {role: quantity}}
+      - {name: pnl, meta: {role: money_amount}}
+      - {name: in_research_universe, meta: {role: flag}}
+  - name: fct_account_funds_daily
+    description: Funds per account segment per snapshot.
+    meta: {ontology_class: FundsSnapshot}
+    columns:
+      - {name: funds_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: segment, meta: {role: status_enum}}
+      - {name: net, meta: {role: money_amount}}
+      - {name: available_cash, meta: {role: money_amount}}
+  - name: fct_broker_prices_daily
+    description: Kite daily closes and log returns for the holdings and NIFTY50.
+    meta: {ontology_class: PriceBar}
+    columns:
+      - {name: candle_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: trade_date, meta: {role: event_time}}
+      - {name: close_price, meta: {role: unit_price}}
+      - {name: log_ret_1d, meta: {role: return_fraction}}

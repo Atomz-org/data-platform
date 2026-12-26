@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: stg_research_ledger__backtest_trials
+    description: Every trial from the append-only ledger. Nothing here is ever deleted upstream.
+    meta: {ontology_class: BacktestTrial}
+    columns:
+      - {name: trial_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: strategy_id, meta: {role: foreign_key, links_to: Strategy}, data_tests: [not_null]}
+      - name: stage
+        meta: {role: status_enum}
+        data_tests: [{accepted_values: {arguments: {values: ['R', 'B', 'V1', 'V2', 'V2sweep', 'V3', 'V4', 'V5', 'V6']}}}]
+      - name: verdict
+        meta: {role: status_enum}
+        data_tests: [{accepted_values: {arguments: {values: ['pass', 'fail', 'warn', 'info']}}}]
+      - {name: sharpe, meta: {role: ratio_statistic}}
+      - {name: deflated_sharpe, meta: {role: probability}}
+      - {name: pbo, meta: {role: probability}}
+      - {name: max_drawdown, meta: {role: rate_fraction}}
+      - {name: started_at, meta: {role: event_time}}
+  - name: stg_research_ledger__signals
+    description: Target weights decided at the close, executed at the next open.
+    meta: {ontology_class: Signal}
+    columns:
+      - {name: signal_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: target_weight, meta: {role: weight}}
+  - name: stg_research_ledger__model_forecasts
+    description: Walk-forward, purged, out-of-sample probabilities per model.
+    meta: {ontology_class: ModelForecast}
+    columns:
+      - {name: forecast_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: prob_up, meta: {role: probability}}
+  - name: stg_research_ledger__market_regimes
+    description: Causal Gaussian-mixture regimes and a GARCH(1,1) volatility forecast on NIFTY 50.
+    meta: {ontology_class: MarketRegime}
+    columns:
+      - {name: regime_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: stress_probability, meta: {role: probability}}

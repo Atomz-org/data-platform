@@ -1,0 +1,28 @@
+# Policy overlay for trading/trading-india, in data-platform's format.
+#
+# data-platform ships a policy floor (platform/src/pf/ontology/policy.yaml at the
+# pin) that binds every project. This file layers over it, and over a group
+# overlay at groups/trading/ontology/policy.yaml if one exists, for obligations
+# that are this market's alone.
+#
+# Vocabulary is not layered here: concepts live in the group ontology, so a
+# sister market means the same thing by `PriceBar`. What must *hold* is local.
+#
+# THIS FILE MAY ONLY TIGHTEN.
+#
+#   add       declare a policy the platform does not have
+#   tighten   raise an inherited policy's severity (info -> warning -> error)
+#   enforce   name another artifact or evidence kind for an inherited policy
+#
+# Lowering a severity raises PolicyRelaxation at load time. Inspect the
+# resolved result, with the layer that set each severity:
+#
+#     uv run tst platform run -- semantic policy trading trading-india
+#
+# The desk's own obligations are enforced outside pf, where they are checked
+# today: the pre-registered pass bars and path policy in gate.yaml, the
+# append-only ledger and sealed hold-out in research/<mode>/, costs on every
+# result (config/costs_nse_equity.yaml) and the concept chain in
+# `tst ontology validate`. A policy declared here without an `enforced_by` is
+# reported unenforced, so none is claimed until pf can check it.
+policies: []
