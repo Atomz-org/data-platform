@@ -401,6 +401,22 @@ CORE: tuple[Feature, ...] = (
         optional=True,
         made_by="/build-from-requirement",
     ),
+    # A research project keeps what its loop pre-registered and found beside the
+    # code that produced it: an append-only ledger per data mode, the hold-out
+    # it sealed, and the results it landed. Optional, because most projects run
+    # no research loop; claimed here, because the one that does would otherwise
+    # report the directory as unmapped and fail `pf arch --check`.
+    Feature(
+        "research",
+        "research record",
+        "governance",
+        "what a research loop pre-registered and found: a ledger per data mode, its sealed hold-out, its results",
+        # Counted by ledger, one per data mode; the segment claims the rest of
+        # `research/` (its results, its leads) without a count of its own.
+        ("research/*/ledger.jsonl",),
+        optional=True,
+        made_by="the project's research loop",
+    ),
     # ----------------------------------------------------------- delivery --
     Feature(
         "exposures",
@@ -505,6 +521,18 @@ CORE: tuple[Feature, ...] = (
         optional=True,
         made_by="pf bootstrap",
         build_output=True,
+    ),
+    # Settings the project's own code reads and no dbt, dlt or tool file holds —
+    # a cost model, the limits a review enforces, an instrument universe. Optional:
+    # a project whose logic lives entirely in dbt and its sources has none.
+    Feature(
+        "config",
+        "project configuration",
+        "operate",
+        "settings the project's own code reads that no dbt, dlt or tool file holds: cost models, limits, universes",
+        ("config/**/*.yaml", "config/**/*.yml", "config/**/*.toml", "config/**/*.json"),
+        optional=True,
+        made_by="written by hand",
     ),
     # Optional because absence means "inherits the group's", not "missing". The
     # eight projects that predate the scaffolder writing one have no file and
