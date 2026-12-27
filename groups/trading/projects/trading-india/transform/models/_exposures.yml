@@ -1,0 +1,25 @@
+version: 2
+
+exposures:
+  - name: research_loop
+    label: Strategy research loop
+    type: application
+    maturity: medium
+    url: https://github.com/Trading-Science-Hub/trading-science-tree/blob/main/LOOP.md
+    description: The self-improving validation loop reads the feature store and benchmark every cycle.
+    depends_on:
+      - ref('fct_feature_store_daily')
+      - ref('fct_index_daily')
+      - ref('dim_instruments')
+    owner: {name: trading-science-desk}
+  - name: strategy_leaderboard
+    label: Strategy leaderboard (STATE.md and the PR report)
+    type: dashboard
+    maturity: medium
+    url: https://github.com/Trading-Science-Hub/trading-science-tree/blob/main/STATE.md
+    description: What was tried, what survived the hold-out, and the HRP allocation.
+    depends_on:
+      - ref('fct_strategy_leaderboard')
+      - ref('rpt_research_funnel')
+      - ref('fct_strategy_signals_daily')
+    owner: {name: trading-science-desk}

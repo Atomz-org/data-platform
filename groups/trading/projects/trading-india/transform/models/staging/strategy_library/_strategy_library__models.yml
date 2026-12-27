@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: stg_strategy_library__strategy_cards
+    description: One published strategy idea per row, parsed from the vendored card library.
+    meta: {ontology_class: StrategyCard}
+    columns:
+      - {name: card_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: asset_class, meta: {role: status_enum}}
+      - {name: title, meta: {role: free_text}}
+      - {name: reference, meta: {role: free_text}}
+  - name: stg_strategy_library__strategy_registry
+    description: Every strategy the desk has implemented, with its pre-registered hypothesis.
+    meta: {ontology_class: Strategy}
+    columns:
+      - {name: strategy_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - name: family
+        meta: {role: status_enum}
+        data_tests: [{accepted_values: {arguments: {values: ['momentum', 'mean_reversion', 'defensive', 'regime', 'relative_value', 'machine_learning']}}}]
+      - {name: card_id, meta: {role: foreign_key, links_to: StrategyCard}}
+      - {name: requires_fno, meta: {role: flag}}
+      - {name: rebalance, meta: {role: status_enum}, data_tests: [{accepted_values: {arguments: {values: ['D', 'W', 'M']}}}]}

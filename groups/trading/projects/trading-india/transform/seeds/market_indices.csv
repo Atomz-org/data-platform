@@ -1,0 +1,4 @@
+index_code,yahoo_symbol,index_name,exchange_code,is_volatility_index
+NIFTY50,^NSEI,NIFTY 50,NSE,false
+NIFTYBANK,^NSEBANK,NIFTY BANK,NSE,false
+INDIAVIX,^INDIAVIX,India VIX,NSE,true

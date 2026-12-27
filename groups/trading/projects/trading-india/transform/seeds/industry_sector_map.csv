@@ -1,0 +1,12 @@
+priority,pattern,sector
+1,(?i)real estate|realty|\breit,Real Estate
+2,(?i)bank|financ|insur|nbfc|lending|credit|capital market|asset manag|broker|invest,Financials
+3,(?i)software|it services|it consult|computer|information tech|internet|technology services|semiconductor,Information Technology
+4,(?i)pharma|drug|biotech|hospital|health|diagnostic|medical,Health Care
+5,(?i)power gen|electric util|utilit|gas distribution|water supply,Utilities
+6,(?i)oil|gas|petrol|refin|coal|crude,Energy
+7,(?i)steel|metal|mining|alumin|copper|zinc|cement|chemical|fertili|paper|paint,Materials
+8,(?i)solar|renewable|electrical equip|machinery|construction|engineering|capital goods|defen|aerospace|logistic|transport|airline|shipping|\brail|industrial|conglomerate,Industrials
+9,(?i)auto|vehicle|tyre|tire|retail|apparel|textile|hotel|restaurant|leisure|consumer durable|jewel|footwear,Consumer Discretionary
+10,(?i)food|beverage|tobacco|fmcg|personal|household|consumer staple|sugar|\btea\b,Consumer Staples
+11,(?i)telecom|media|entertain|broadcast|communication,Communication Services

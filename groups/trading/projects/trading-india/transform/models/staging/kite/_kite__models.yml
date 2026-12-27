@@ -1,0 +1,132 @@
+version: 2
+
+models:
+  - name: stg_kite__profile
+    description: Account entitlements per snapshot (no client ID, name or email).
+    meta: {ontology_class: BrokerAccount}
+    columns:
+      - {name: profile_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: broker, meta: {role: status_enum}}
+      - {name: has_fno_product, meta: {role: flag}}
+  - name: stg_kite__margins
+    description: Funds per account segment per snapshot.
+    meta: {ontology_class: FundsSnapshot}
+    columns:
+      - {name: funds_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: segment, meta: {role: status_enum}}
+      - {name: net, meta: {role: money_amount}}
+      - {name: available_cash, meta: {role: money_amount}}
+  - name: stg_kite__holdings
+    description: Demat holdings per snapshot; quantity includes T1 shares.
+    meta: {ontology_class: Holding}
+    columns:
+      - {name: holding_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: exchange_code, meta: {role: foreign_key, links_to: Exchange}}
+      - {name: quantity, meta: {role: quantity}}
+      - {name: average_price, meta: {role: unit_price}}
+      - {name: last_price, meta: {role: unit_price}}
+      - {name: reported_pnl, meta: {role: money_amount}}
+      - {name: day_change_fraction, meta: {role: return_fraction}}
+  - name: stg_kite__positions
+    description: Open positions per snapshot, net view only.
+    meta: {ontology_class: Position}
+    columns:
+      - {name: position_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: quantity, meta: {role: quantity}}
+      - {name: pnl, meta: {role: money_amount}}
+  - name: stg_kite__mf_holdings
+    description: Mutual fund holdings per snapshot; units are fractional.
+    meta: {ontology_class: Holding}
+    columns:
+      - {name: holding_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: units, meta: {role: quantity}}
+      - {name: last_price, meta: {role: unit_price}}
+  - name: stg_kite__candles
+    description: Daily candles from Kite for the holdings and NIFTY50.
+    meta: {ontology_class: PriceBar}
+    columns:
+      - {name: candle_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: trade_date, meta: {role: event_time}}
+      - {name: close_price, meta: {role: unit_price}}
+  - name: stg_kite__orders
+    description: Orders as last seen, one row per account and order.
+    meta: {ontology_class: BrokerOrder}
+    columns:
+      - {name: order_key, meta: {role: surrogate_key}, data_tests: [unique, not_null]}
+      - {name: order_id, meta: {role: natural_key}}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: order_timestamp, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: exchange_code, meta: {role: foreign_key, links_to: Exchange}}
+      - {name: status, meta: {role: status_enum}}
+      - {name: transaction_type, meta: {role: status_enum}}
+      - {name: quantity, meta: {role: quantity}}
+      - {name: filled_quantity, meta: {role: quantity}}
+      - {name: price, meta: {role: unit_price}}
+      - {name: average_price, meta: {role: unit_price}}
+  - name: stg_kite__trades
+    description: Fills, one row per account, exchange and trade.
+    meta: {ontology_class: Trade}
+    columns:
+      - {name: trade_key, meta: {role: surrogate_key}, data_tests: [unique, not_null]}
+      - {name: trade_id, meta: {role: natural_key}}
+      - {name: order_key, meta: {role: foreign_key, links_to: BrokerOrder}}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: fill_timestamp, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: transaction_type, meta: {role: status_enum}}
+      - {name: quantity, meta: {role: quantity}}
+      - {name: average_price, meta: {role: unit_price}}
+  - name: stg_kite__mf_orders
+    description: Mutual fund orders as last seen, one row per account and order.
+    meta: {ontology_class: MutualFundOrder}
+    columns:
+      - {name: order_key, meta: {role: surrogate_key}, data_tests: [unique, not_null]}
+      - {name: order_id, meta: {role: natural_key}}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: order_timestamp, meta: {role: event_time}}
+      - {name: fund, meta: {role: free_text}}
+      - {name: status, meta: {role: status_enum}}
+      - {name: transaction_type, meta: {role: status_enum}}
+      - {name: units, meta: {role: quantity}}
+      - {name: amount, meta: {role: money_amount}}
+      - {name: average_price, meta: {role: unit_price}}
+  - name: stg_kite__mf_sips
+    description: SIPs per account per snapshot date.
+    meta: {ontology_class: MutualFundSip}
+    columns:
+      - {name: sip_key, meta: {role: surrogate_key}, data_tests: [unique, not_null]}
+      - {name: sip_id, meta: {role: natural_key}}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: status, meta: {role: status_enum}}
+      - {name: frequency, meta: {role: status_enum}}
+      - {name: instalment_amount, meta: {role: money_amount}}
+      - {name: completed_instalments, meta: {role: quantity}}
+      - {name: next_instalment, meta: {role: reference_date}}
+  - name: stg_kite__gtt_triggers
+    description: GTTs per account per snapshot date, with the first leg.
+    meta: {ontology_class: GttTrigger}
+    columns:
+      - {name: gtt_key, meta: {role: surrogate_key}, data_tests: [unique, not_null]}
+      - {name: gtt_id, meta: {role: natural_key}}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: exchange_code, meta: {role: foreign_key, links_to: Exchange}}
+      - {name: status, meta: {role: status_enum}}
+      - {name: last_price, meta: {role: unit_price}}
+      - {name: leg_quantity, meta: {role: quantity}}

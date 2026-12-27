@@ -1,0 +1,176 @@
+version: 2
+
+models:
+  - name: dim_broker_accounts
+    description: |
+      Each Kite account's latest entitlements.
+      No client ID, name or email: the account is a salted reference.
+    meta: {ontology_class: BrokerAccount}
+    columns:
+      - {name: account_ref, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: broker, meta: {role: status_enum}}
+      - {name: has_fno_product, meta: {role: flag}}
+      - {name: as_of_date, meta: {role: reference_date}}
+  - name: fct_portfolio_holdings_daily
+    description: >
+      Demat holdings per snapshot, valued at last price, weighted within the
+      account, with sector and desk-universe membership. The portfolio review reads it.
+    meta: {ontology_class: Holding}
+    columns:
+      - {name: holding_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: quantity, meta: {role: quantity}}
+      - {name: average_price, meta: {role: unit_price}}
+      - {name: last_price, meta: {role: unit_price}}
+      - {name: market_value, meta: {role: money_amount}}
+      - {name: cost_value, meta: {role: money_amount}}
+      - {name: unrealised_pnl, meta: {role: money_amount}}
+      - {name: return_on_cost, meta: {role: return_fraction}}
+      - {name: day_change_fraction, meta: {role: return_fraction}}
+      - name: portfolio_weight
+        meta: {role: weight}
+        data_tests: [{between: {arguments: {min_value: 0, max_value: 1.000001}}}]
+      - {name: sector, meta: {role: status_enum}}
+      - {name: in_research_universe, meta: {role: flag}}
+  - name: fct_mf_holdings_daily
+    description: |
+      Mutual fund holdings per snapshot, valued at the last NAV.
+      Units are fractional, so they stay apart from the demat holdings.
+    meta: {ontology_class: Holding}
+    columns:
+      - {name: holding_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: isin, meta: {role: status_enum}}
+      - {name: fund, meta: {role: free_text}}
+      - {name: units, meta: {role: quantity}}
+      - {name: average_price, meta: {role: unit_price}}
+      - {name: last_price, meta: {role: unit_price}}
+      - {name: market_value, meta: {role: money_amount}}
+      - {name: cost_value, meta: {role: money_amount}}
+      - {name: unrealised_pnl, meta: {role: money_amount}}
+      - {name: reported_pnl, meta: {role: money_amount}}
+      - {name: return_on_cost, meta: {role: return_fraction}}
+  - name: fct_portfolio_positions_daily
+    description: Open positions (net view) per snapshot.
+    meta: {ontology_class: Position}
+    columns:
+      - {name: position_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: quantity, meta: {role: quantity}}
+      - {name: pnl, meta: {role: money_amount}}
+      - {name: in_research_universe, meta: {role: flag}}
+  - name: fct_account_funds_daily
+    description: Funds per account segment per snapshot.
+    meta: {ontology_class: FundsSnapshot}
+    columns:
+      - {name: funds_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: segment, meta: {role: status_enum}}
+      - {name: net, meta: {role: money_amount}}
+      - {name: available_cash, meta: {role: money_amount}}
+  - name: fct_broker_prices_daily
+    description: |
+      Kite daily closes and log returns.
+      For the holdings and NIFTY50; the review's risk numbers read it.
+    meta: {ontology_class: PriceBar}
+    columns:
+      - {name: candle_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: trade_date, meta: {role: event_time}}
+      - {name: close_price, meta: {role: unit_price}}
+      - {name: log_ret_1d, meta: {role: return_fraction}}
+  - name: fct_broker_orders
+    description: |
+      Orders the holder placed in Kite, as last seen after the close.
+      Read only: the desk never places, changes or cancels one (ADR-0015).
+    meta: {ontology_class: BrokerOrder}
+    columns:
+      - {name: order_key, meta: {role: surrogate_key}, data_tests: [unique, not_null]}
+      - {name: order_id, meta: {role: natural_key}}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: order_date, meta: {role: reference_date}}
+      - {name: order_timestamp, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: exchange_code, meta: {role: foreign_key, links_to: Exchange}}
+      - {name: status, meta: {role: status_enum}}
+      - {name: transaction_type, meta: {role: status_enum}}
+      - {name: quantity, meta: {role: quantity}}
+      - {name: filled_quantity, meta: {role: quantity}}
+      - {name: price, meta: {role: unit_price}}
+      - {name: average_price, meta: {role: unit_price}}
+      - {name: filled_value, meta: {role: money_amount}}
+      - {name: is_complete, meta: {role: flag}}
+      - {name: in_research_universe, meta: {role: flag}}
+  - name: fct_broker_trades
+    description: |
+      Fills of the holder's orders, with their value.
+      trade_value adds across fills; prices never do.
+    meta: {ontology_class: Trade}
+    columns:
+      - {name: trade_key, meta: {role: surrogate_key}, data_tests: [unique, not_null]}
+      - {name: trade_id, meta: {role: natural_key}}
+      - {name: order_key, meta: {role: foreign_key, links_to: BrokerOrder}}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: trade_date, meta: {role: reference_date}}
+      - {name: fill_timestamp, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: transaction_type, meta: {role: status_enum}}
+      - {name: quantity, meta: {role: quantity}}
+      - {name: average_price, meta: {role: unit_price}}
+      - {name: trade_value, meta: {role: money_amount}}
+      - {name: in_research_universe, meta: {role: flag}}
+  - name: fct_mf_orders
+    description: |
+      Coin mutual fund orders, as last seen.
+      Purchases and redemptions with amount, units and NAV.
+    meta: {ontology_class: MutualFundOrder}
+    columns:
+      - {name: order_key, meta: {role: surrogate_key}, data_tests: [unique, not_null]}
+      - {name: order_id, meta: {role: natural_key}}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: order_date, meta: {role: reference_date}}
+      - {name: fund, meta: {role: free_text}}
+      - {name: status, meta: {role: status_enum}}
+      - {name: transaction_type, meta: {role: status_enum}}
+      - {name: units, meta: {role: quantity}}
+      - {name: amount, meta: {role: money_amount}}
+      - {name: average_price, meta: {role: unit_price}}
+      - {name: is_complete, meta: {role: flag}}
+  - name: fct_mf_sips_daily
+    description: |
+      The SIP book per snapshot date.
+      instalment_amount adds across SIPs of one snapshot, never across snapshots.
+    meta: {ontology_class: MutualFundSip}
+    columns:
+      - {name: sip_key, meta: {role: surrogate_key}, data_tests: [unique, not_null]}
+      - {name: sip_id, meta: {role: natural_key}}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: fund, meta: {role: free_text}}
+      - {name: status, meta: {role: status_enum}}
+      - {name: frequency, meta: {role: status_enum}}
+      - {name: instalment_amount, meta: {role: money_amount}}
+      - {name: completed_instalments, meta: {role: quantity}}
+      - {name: next_instalment, meta: {role: reference_date}}
+      - {name: is_active, meta: {role: flag}}
+  - name: fct_gtt_triggers_daily
+    description: |
+      GTTs standing in the account per snapshot date.
+      Read only: the desk never creates, changes or deletes one (ADR-0015).
+    meta: {ontology_class: GttTrigger}
+    columns:
+      - {name: gtt_key, meta: {role: surrogate_key}, data_tests: [unique, not_null]}
+      - {name: gtt_id, meta: {role: natural_key}}
+      - {name: account_ref, meta: {role: foreign_key, links_to: BrokerAccount}}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: exchange_code, meta: {role: foreign_key, links_to: Exchange}}
+      - {name: status, meta: {role: status_enum}}
+      - {name: last_price, meta: {role: unit_price}}
+      - {name: leg_quantity, meta: {role: quantity}}
+      - {name: in_research_universe, meta: {role: flag}}

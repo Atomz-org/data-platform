@@ -1,0 +1,45 @@
+# Which AI controls trading-india commits to, in data-platform's format.
+#
+# Read, not generated. Merged over groups/trading/air.yaml: `baseline` is a
+# union with the family's, so a project may commit to more than its family,
+# never to less. `pf air gate` blocks the merge when a control listed here
+# fails; every other control is reported and advisory.
+#
+#   uv run tst platform run -- air coverage trading trading-india
+#   uv run tst platform run -- air gaps trading trading-india
+#   uv run tst platform run -- air gate trading trading-india
+#
+# The baseline below is `air baseline trading trading-india --suggest` at the
+# pin: the twelve controls that already pass, a ratchet against regression and
+# not a wall of new work. Committing to them is the reviewer's act on the PR
+# that adds this file. The nine still failing (`air gaps`) are not declared,
+# because declaring one would block every merge on a decision never taken.
+version: 1
+
+# Where this project sits in the catalogue's taxonomy. Free-form until the
+# catalogue declares one.
+profile: {}
+
+baseline:
+  - AIR-DET-1      # AI Data Leakage Prevention and Detection
+  - AIR-DET-4      # AI System Observability
+  - AIR-PREV-5     # System Acceptance Testing
+  - AIR-PREV-6     # Data Quality & Classification/Sensitivity
+  - AIR-PREV-7     # Legal and Contractual Frameworks for AI Systems
+  - AIR-PREV-12    # Role-Based Access Control for AI Data
+  - AIR-DET-16     # Preserving Source Data Access Controls in AI Systems
+  - AIR-PREV-18    # Agent Authority Least Privilege Framework
+  - AIR-PREV-19    # Tool Chain Validation and Sanitization
+  - AIR-DET-21     # Agent Decision Audit and Explainability
+  - AIR-PREV-22    # Multi-Agent Isolation and Segmentation
+  - AIR-PREV-23    # Agentic System Credential Protection Framework
+
+# Controls consciously not taken, each with a reason and an owner.
+#
+# accepted:
+#   - control: <id>
+#     reason: >
+#       Why this project does not take it, in a sentence somebody can disagree with.
+#     owner: trading-science-desk
+#     review_by: 2027-06-30
+accepted: []

@@ -1,0 +1,30 @@
+# Which loops watch this group, and how. Shaped like data-platform's
+# groups/<group>/loops.yaml: inside the platform these keys apply on top of the
+# platform loop registry; here `tst loop run` reads them directly.
+#
+# Autonomy is lower-only: a level is earned in the ledger and granted in
+# LOOP.md, never taken by a group for itself. A waiver needs a reason.
+version: 1
+loops:
+  strategy-research:
+    enabled: true
+    cadence: "weekdays 10:30 UTC (16:00 IST), after the NSE close and the bhavcopy"
+    token_budget: 8000          # one Claude proposer call per cycle; 0 with TST_PROPOSER=thompson
+    autonomy: L1                # report only: results land through a reviewed PR
+    budget: 3                   # strategies per cycle
+  vendor-drift:
+    enabled: true
+    cadence: "weekly, Monday 06:00 UTC"
+    token_budget: 0
+    autonomy: L1                # opens an issue; bumping a pin is a maintainer decision
+  agent-context-sync:
+    enabled: true
+    cadence: "every PR, and main after merge"
+    token_budget: 0
+    autonomy: L2                # may push regenerated agent files to a PR branch
+  freshness-triage:
+    enabled: true
+    cadence: "daily, after the NSE close (weekdays)"
+    waivers:
+      - node: "fct_backtest_trials"
+        reason: "Research records arrive per cycle, not per session; staleness is expected on non-cycle days."

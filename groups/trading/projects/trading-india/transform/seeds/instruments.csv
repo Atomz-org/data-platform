@@ -1,0 +1,31 @@
+instrument_id,yahoo_symbol,instrument_name,sector,exchange_code,currency_code
+RELIANCE,RELIANCE.NS,Reliance Industries,Energy,NSE,INR
+TCS,TCS.NS,Tata Consultancy Services,Information Technology,NSE,INR
+HDFCBANK,HDFCBANK.NS,HDFC Bank,Financials,NSE,INR
+ICICIBANK,ICICIBANK.NS,ICICI Bank,Financials,NSE,INR
+INFY,INFY.NS,Infosys,Information Technology,NSE,INR
+HINDUNILVR,HINDUNILVR.NS,Hindustan Unilever,Consumer Staples,NSE,INR
+ITC,ITC.NS,ITC,Consumer Staples,NSE,INR
+SBIN,SBIN.NS,State Bank of India,Financials,NSE,INR
+BHARTIARTL,BHARTIARTL.NS,Bharti Airtel,Communication Services,NSE,INR
+KOTAKBANK,KOTAKBANK.NS,Kotak Mahindra Bank,Financials,NSE,INR
+LT,LT.NS,Larsen & Toubro,Industrials,NSE,INR
+AXISBANK,AXISBANK.NS,Axis Bank,Financials,NSE,INR
+ASIANPAINT,ASIANPAINT.NS,Asian Paints,Materials,NSE,INR
+MARUTI,MARUTI.NS,Maruti Suzuki India,Consumer Discretionary,NSE,INR
+SUNPHARMA,SUNPHARMA.NS,Sun Pharmaceutical Industries,Health Care,NSE,INR
+TITAN,TITAN.NS,Titan Company,Consumer Discretionary,NSE,INR
+BAJFINANCE,BAJFINANCE.NS,Bajaj Finance,Financials,NSE,INR
+WIPRO,WIPRO.NS,Wipro,Information Technology,NSE,INR
+ULTRACEMCO,ULTRACEMCO.NS,UltraTech Cement,Materials,NSE,INR
+NESTLEIND,NESTLEIND.NS,Nestle India,Consumer Staples,NSE,INR
+HCLTECH,HCLTECH.NS,HCL Technologies,Information Technology,NSE,INR
+POWERGRID,POWERGRID.NS,Power Grid Corporation of India,Utilities,NSE,INR
+NTPC,NTPC.NS,NTPC,Utilities,NSE,INR
+TATASTEEL,TATASTEEL.NS,Tata Steel,Materials,NSE,INR
+ONGC,ONGC.NS,Oil and Natural Gas Corporation,Energy,NSE,INR
+COALINDIA,COALINDIA.NS,Coal India,Energy,NSE,INR
+ADANIPORTS,ADANIPORTS.NS,Adani Ports and Special Economic Zone,Industrials,NSE,INR
+JSWSTEEL,JSWSTEEL.NS,JSW Steel,Materials,NSE,INR
+TECHM,TECHM.NS,Tech Mahindra,Information Technology,NSE,INR
+DRREDDY,DRREDDY.NS,Dr. Reddy's Laboratories,Health Care,NSE,INR
