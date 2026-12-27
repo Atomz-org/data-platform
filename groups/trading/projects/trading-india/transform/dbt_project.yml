@@ -1,0 +1,66 @@
+name: 'trading_india'
+version: '1.0.0'
+config-version: 2
+profile: 'trading_india'
+
+# Self-contained on purpose: no package downloads, so `dbt build` runs offline in
+# CI and on a laptop. Inside data-platform, `tst export data-platform` appends
+# the platform macro paths (platform/dbt/macros, the dbt-snowflake toolkit) the
+# way every data-platform project lists them.
+model-paths: ["models"]
+macro-paths: ["macros", "../../../../../platform/dbt/macros"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  market_code: IN
+  benchmark_index: NIFTY50
+  volatility_index: INDIAVIX
+
+models:
+  trading_india:
+    +persist_docs: {relation: true, columns: true}
+    staging:
+      +materialized: view
+      +schema: staging
+      research_ledger:
+        +tags: [research]
+      kite:
+        +tags: [portfolio]
+      nse_bse:
+        +tags: [live_market]
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+      strategy:
+        +tags: [research]
+      portfolio:
+        +tags: [portfolio]
+      market:
+        +tags: [live_market]
+    utils:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  trading_india:
+    +schema: reference
+    instruments:
+      +column_types: {instrument_id: varchar, yahoo_symbol: varchar, instrument_name: varchar,
+                      sector: varchar, exchange_code: varchar, currency_code: varchar}
+    market_indices:
+      +column_types: {index_code: varchar, yahoo_symbol: varchar, index_name: varchar,
+                      exchange_code: varchar, is_volatility_index: boolean}
+    exchanges:
+      +column_types: {exchange_code: varchar, mic: varchar, exchange_name: varchar,
+                      country_code: varchar, timezone: varchar}
+    fundamental_metric_map:
+      +column_types: {metric: varchar, priority: integer, kind: varchar, scale: double,
+                      pattern: varchar, description: varchar}
+    industry_sector_map:
+      +column_types: {priority: integer, pattern: varchar, sector: varchar}

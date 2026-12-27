@@ -1,0 +1,219 @@
+version: 2
+# The research semantic layer: what the loop tried, what survived, and what the
+# survivors hold. Statistics like Sharpe are `ratio_statistic`s: a mean of them is
+# a ratio metric within one strategy (group by strategy), never a portfolio Sharpe.
+
+semantic_models:
+  - name: strategies
+    description: Implemented strategies and their research status.
+    model: ref('dim_strategies')
+    entities:
+      - {name: strategy, type: primary, expr: strategy_id}
+    dimensions:
+      - {name: family, type: categorical}
+      - {name: research_status, type: categorical}
+      - {name: rebalance, type: categorical}
+      - {name: requires_fno, type: categorical}
+      - {name: card_asset_class, type: categorical}
+
+  - name: backtest_trials
+    description: Every validation-stage trial in the append-only ledger.
+    model: ref('fct_backtest_trials')
+    defaults:
+      agg_time_dimension: started_at
+    entities:
+      - {name: trial, type: primary, expr: trial_id}
+      - {name: strategy, type: foreign, expr: strategy_id}
+    dimensions:
+      - name: started_at
+        type: time
+        type_params: {time_granularity: day}
+      - {name: stage, type: categorical}
+      - {name: verdict, type: categorical}
+      - {name: window_name, type: categorical}
+      - {name: data_mode, type: categorical}
+    measures:
+      - {name: trial_count, agg: count, expr: trial_id}
+      - {name: passed_trials, agg: sum, expr: "case when verdict = 'pass' then 1 else 0 end"}
+      - {name: failed_trials, agg: sum, expr: "case when verdict = 'fail' then 1 else 0 end"}
+      - {name: sharpe_sum, agg: sum, expr: sharpe}
+      - {name: sharpe_count, agg: sum, expr: "case when sharpe is not null then 1 else 0 end"}
+      - {name: deflated_sharpe_sum, agg: sum, expr: deflated_sharpe}
+      - {name: deflated_sharpe_count, agg: sum, expr: "case when deflated_sharpe is not null then 1 else 0 end"}
+      - {name: strategies_tried, agg: count_distinct, expr: strategy_id}
+
+  - name: strategy_signals
+    description: Daily target weights of validated strategies.
+    model: ref('fct_strategy_signals_daily')
+    defaults:
+      agg_time_dimension: signal_date
+    entities:
+      - {name: signal, type: primary, expr: signal_id}
+      - {name: strategy, type: foreign, expr: strategy_id}
+      - {name: instrument, type: foreign, expr: instrument_id}
+    dimensions:
+      - name: signal_date
+        type: time
+        type_params: {time_granularity: day}
+      - {name: sector, type: categorical}
+    measures:
+      - {name: gross_weight_sum, agg: sum, expr: gross_weight}
+      - {name: signal_sessions, agg: count_distinct, expr: signal_date}
+      - {name: positions, agg: count, expr: signal_id}
+
+  - name: model_forecasts
+    description: Out-of-sample model probabilities with realised outcomes.
+    model: ref('fct_model_forecasts_daily')
+    defaults:
+      agg_time_dimension: forecast_date
+    entities:
+      - {name: forecast, type: primary, expr: forecast_id}
+      - {name: instrument, type: foreign, expr: instrument_id}
+    dimensions:
+      - name: forecast_date
+        type: time
+        type_params: {time_granularity: day}
+      - {name: model_id, type: categorical}
+    measures:
+      - {name: forecasts, agg: count, expr: forecast_id}
+      - {name: prob_up_sum, agg: sum, expr: prob_up}
+      - {name: realised_up, agg: sum, expr: "case when realised_ret_10d > 0 then 1 else 0 end"}
+      - {name: realised_count, agg: sum, expr: "case when realised_ret_10d is not null then 1 else 0 end"}
+      - {name: confident_hits, agg: sum, expr: "case when prob_up > 0.5 and realised_ret_10d > 0 then 1 else 0 end"}
+      - {name: confident_calls, agg: sum, expr: "case when prob_up > 0.5 and realised_ret_10d is not null then 1 else 0 end"}
+
+  - name: market_regimes
+    description: Learned (GMM) regimes per benchmark session, beside the rule-based state.
+    model: ref('fct_market_regimes_daily')
+    defaults:
+      agg_time_dimension: regime_date
+    entities:
+      - {name: market_regime, type: primary, expr: regime_id}
+    dimensions:
+      - name: regime_date
+        type: time
+        type_params: {time_granularity: day}
+      - {name: index_code, type: categorical}
+      - {name: regime_label, type: categorical}
+      - {name: rule_based_state, type: categorical}
+    measures:
+      - {name: regime_rows, agg: count, expr: regime_id}
+
+metrics:
+  - name: trials
+    label: Trials run
+    type: simple
+    type_params: {measure: trial_count}
+  - name: stage_pass_rate
+    label: Stage pass rate
+    type: ratio
+    type_params: {numerator: passed_trials, denominator: trial_count}
+  - name: avg_trial_sharpe
+    label: Mean trial Sharpe (per strategy)
+    description: Group by strategy. Averaging Sharpe ratios across strategies is not a portfolio Sharpe.
+    type: ratio
+    type_params: {numerator: sharpe_sum, denominator: sharpe_count}
+  - name: avg_deflated_sharpe
+    label: Mean deflated Sharpe
+    type: ratio
+    type_params: {numerator: deflated_sharpe_sum, denominator: deflated_sharpe_count}
+  - name: strategies_tried
+    label: Strategies tried
+    type: simple
+    type_params: {measure: strategies_tried}
+  - name: avg_gross_exposure
+    label: Mean gross exposure per session
+    type: ratio
+    type_params: {numerator: gross_weight_sum, denominator: signal_sessions}
+  - name: mean_forecast_probability
+    label: Mean forecast P(up)
+    type: ratio
+    type_params: {numerator: prob_up_sum, denominator: forecasts}
+  - name: realised_up_rate
+    label: Realised up rate (10 sessions)
+    type: ratio
+    type_params: {numerator: realised_up, denominator: realised_count}
+  - name: forecast_precision
+    label: Precision when P(up) > 0.5
+    type: ratio
+    type_params: {numerator: confident_hits, denominator: confident_calls}
+  - name: regime_sessions
+    label: Regime sessions
+    description: Group by regime_label for the share of sessions in each regime.
+    type: simple
+    type_params: {measure: regime_rows}
+
+  # Simple metrics over the measures the ratio metrics divide (MetricFlow ratios reference
+  # metrics). `ratio_component` marks them as building blocks, not answers: a sum of Sharpe
+  # ratios means nothing on its own. `tst ontology validate` allows a sum over a non-additive
+  # role only behind this flag.
+  - name: passed_trials
+    label: Passed trials
+    type: simple
+    type_params: {measure: passed_trials}
+    config: {meta: {ratio_component: true}}
+  - name: trial_count
+    label: Trials
+    type: simple
+    type_params: {measure: trial_count}
+    config: {meta: {ratio_component: true}}
+  - name: sharpe_sum
+    label: Sum of trial Sharpe ratios
+    type: simple
+    type_params: {measure: sharpe_sum}
+    config: {meta: {ratio_component: true}}
+  - name: sharpe_count
+    label: Trials with a Sharpe ratio
+    type: simple
+    type_params: {measure: sharpe_count}
+    config: {meta: {ratio_component: true}}
+  - name: deflated_sharpe_sum
+    label: Deflated Sharpe sum
+    type: simple
+    type_params: {measure: deflated_sharpe_sum}
+    config: {meta: {ratio_component: true}}
+  - name: deflated_sharpe_count
+    label: Trials with a deflated Sharpe
+    type: simple
+    type_params: {measure: deflated_sharpe_count}
+    config: {meta: {ratio_component: true}}
+  - name: gross_weight_sum
+    label: Gross target weight sum
+    type: simple
+    type_params: {measure: gross_weight_sum}
+    config: {meta: {ratio_component: true}}
+  - name: signal_sessions
+    label: Sessions with a signal
+    type: simple
+    type_params: {measure: signal_sessions}
+    config: {meta: {ratio_component: true}}
+  - name: prob_up_sum
+    label: Sum of forecast probabilities
+    type: simple
+    type_params: {measure: prob_up_sum}
+    config: {meta: {ratio_component: true}}
+  - name: forecasts
+    label: Forecasts
+    type: simple
+    type_params: {measure: forecasts}
+    config: {meta: {ratio_component: true}}
+  - name: realised_up
+    label: Forecasts followed by a positive 10-day return
+    type: simple
+    type_params: {measure: realised_up}
+    config: {meta: {ratio_component: true}}
+  - name: realised_count
+    label: Forecasts with a realised 10-day return
+    type: simple
+    type_params: {measure: realised_count}
+    config: {meta: {ratio_component: true}}
+  - name: confident_hits
+    label: Calls above 0.5 that rose in 10 days
+    type: simple
+    type_params: {measure: confident_hits}
+    config: {meta: {ratio_component: true}}
+  - name: confident_calls
+    label: Calls above 0.5 with a 10-day outcome
+    type: simple
+    type_params: {measure: confident_calls}
+    config: {meta: {ratio_component: true}}

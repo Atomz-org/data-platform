@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: nse_bse
+    schema: nse_bse
+    description: >
+      Live NSE/BSE market data from the Live-NSE-BSE MCP (IndianAPI), saved by an agent
+      as tool results and landed by dlt (ADR-0011). Point-in-time snapshots, never used
+      in a backtest. Every table is optional; staging is empty without it.
+    tables:
+      - name: nse_bse_stock_metrics
+        meta: {ontology_class: FundamentalMetric, grain: one reported value per instrument per tool per snapshot date}
+      - name: nse_bse_news
+        meta: {ontology_class: NewsItem, grain: one news item per instrument per snapshot date}
+      - name: nse_bse_market_movers
+        meta: {ontology_class: MarketMover, grain: one instrument on one market list per snapshot date}
+      - name: nse_bse_documents
+        meta: {ontology_class: MarketDataDocument, grain: one saved tool result per snapshot date}

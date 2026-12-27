@@ -1,0 +1,146 @@
+---
+title: trading-india — Overview
+queries:
+  - metrics/median_pe_ratio.sql
+  - metrics/mean_dividend_yield.sql
+  - metrics/companies_with_fundamentals.sql
+  - metrics/market_list_appearances.sql
+  - metrics/mean_listed_percent_change.sql
+  - metrics/news_items.sql
+  - metrics/sessions.sql
+  - metrics/traded_volume.sql
+  - metrics/log_return_sum.sql
+  - metrics/log_return_sq_sum.sql
+  - metrics/up_sessions.sql
+  - metrics/index_log_return_sum.sql
+  - metrics/index_sessions.sql
+  - metrics/trials.sql
+  - metrics/strategies_tried.sql
+  - metrics/regime_sessions.sql
+  - metrics/passed_trials.sql
+  - metrics/trial_count.sql
+  - metrics/sharpe_sum.sql
+  - metrics/sharpe_count.sql
+  - metrics/deflated_sharpe_sum.sql
+  - metrics/deflated_sharpe_count.sql
+  - metrics/gross_weight_sum.sql
+  - metrics/signal_sessions.sql
+  - metrics/prob_up_sum.sql
+  - metrics/forecasts.sql
+  - metrics/realised_up.sql
+  - metrics/realised_count.sql
+  - metrics/confident_hits.sql
+  - metrics/confident_calls.sql
+  - metrics/portfolio_market_value.sql
+  - metrics/portfolio_cost_value.sql
+  - metrics/portfolio_unrealised_pnl.sql
+  - metrics/holdings_count.sql
+  - metrics/mf_market_value.sql
+  - metrics/mf_cost_value.sql
+  - metrics/mf_holdings_count.sql
+  - metrics/available_cash.sql
+  - metrics/account_net_funds.sql
+  - metrics/open_positions.sql
+  - metrics/positions_pnl.sql
+  - metrics/broker_accounts.sql
+  - metrics/broker_log_return_sum.sql
+  - metrics/broker_return_sessions.sql
+  - metrics/orders_placed.sql
+  - metrics/complete_orders.sql
+  - metrics/filled_order_value.sql
+  - metrics/fills.sql
+  - metrics/traded_value.sql
+  - metrics/mf_orders_count.sql
+  - metrics/mf_invested_amount.sql
+  - metrics/active_sips.sql
+  - metrics/sip_instalment_amount.sql
+  - metrics/gtt_count.sql
+  - metrics/avg_daily_log_return.sql
+  - metrics/mean_squared_log_return.sql
+  - metrics/up_session_ratio.sql
+  - metrics/benchmark_avg_daily_log_return.sql
+  - metrics/stage_pass_rate.sql
+  - metrics/avg_trial_sharpe.sql
+  - metrics/avg_deflated_sharpe.sql
+  - metrics/avg_gross_exposure.sql
+  - metrics/mean_forecast_probability.sql
+  - metrics/realised_up_rate.sql
+  - metrics/forecast_precision.sql
+  - metrics/portfolio_return_on_cost.sql
+  - metrics/broker_avg_daily_log_return.sql
+  - metrics/order_completion_rate.sql
+---
+
+Every number on this page is a governed metric compiled from the dbt
+semantic layer into `queries/metrics/`. Nothing here restates business
+logic — if a figure you need is missing, the fix is a metric definition,
+not SQL in this page.
+
+```sql date_bounds
+-- DateRange reads min()/max() from ONE column, so both bounds must
+-- arrive as two rows in that column — not two columns of one row.
+select min(metric_time) as metric_time from ${metrics_mean_dividend_yield}
+union all
+select max(metric_time) from ${metrics_mean_dividend_yield}
+```
+
+<DateRange name=period data={date_bounds} dates=metric_time/>
+
+```sql kpi_mean_dividend_yield
+select sum(mean_dividend_yield__sum) / nullif(sum(mean_dividend_yield__count), 0) as mean_dividend_yield
+from ${metrics_mean_dividend_yield}
+```
+
+```sql kpi_market_list_appearances
+select sum(market_list_appearances) as market_list_appearances
+from ${metrics_market_list_appearances} where metric_time = (select max(metric_time) from ${metrics_market_list_appearances})
+```
+
+```sql kpi_mean_listed_percent_change
+select sum(mean_listed_percent_change__sum) / nullif(sum(mean_listed_percent_change__count), 0) as mean_listed_percent_change
+from ${metrics_mean_listed_percent_change}
+```
+
+```sql kpi_news_items
+select sum(news_items) as news_items
+from ${metrics_news_items} where metric_time = (select max(metric_time) from ${metrics_news_items})
+```
+
+<Grid cols=4>
+
+<BigValue data={kpi_mean_dividend_yield} value=mean_dividend_yield title='Mean dividend yield' fmt=num0/>
+<BigValue data={kpi_market_list_appearances} value=market_list_appearances title='Market list appearances' fmt=num0/>
+<BigValue data={kpi_mean_listed_percent_change} value=mean_listed_percent_change title='Mean move of listed stocks' fmt=num0/>
+<BigValue data={kpi_news_items} value=news_items title='News headlines' fmt=num0/>
+
+</Grid>
+
+## Mean dividend yield over time
+
+```sql trend
+select metric_time, sum(mean_dividend_yield__sum) / nullif(sum(mean_dividend_yield__count), 0) as mean_dividend_yield
+from ${metrics_mean_dividend_yield}
+group by 1 order by 1
+```
+
+<LineChart data={trend} x=metric_time y=mean_dividend_yield yFmt=num0/>
+
+## Mean dividend yield by desk sector
+
+```sql breakdown
+select desk_sector, sum(mean_dividend_yield__sum) / nullif(sum(mean_dividend_yield__count), 0) as mean_dividend_yield
+from ${metrics_mean_dividend_yield}
+where desk_sector is not null
+group by 1 order by 2 desc
+```
+
+<BarChart data={breakdown} x=desk_sector y=mean_dividend_yield swapXY=true xFmt=num0/>
+
+## Detail
+
+<DataTable data={breakdown} rows=15/>
+
+---
+
+_Generated by `pf report build`. Metric definitions live in
+`transform/models/semantic/`; this page is a projection of them._

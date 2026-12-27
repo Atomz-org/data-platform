@@ -1,0 +1,26 @@
+# Risk limits for the portfolio review (`tst portfolio review`, the
+# hedge-fund-manager skill). A maintainer path in gate.yaml: loosening a limit is a
+# human decision, never an agent's. Fractions, not percentages.
+as_of: "2026-12"
+
+limits:
+  max_single_weight: 0.15        # one stock above 15% of the equity book is flagged
+  max_sector_weight: 0.35        # one sector above 35% is flagged (the article's 38% financials)
+  target_volatility: 0.18        # annualised; above it the book is flagged as running hot
+  min_holdings: 8                # fewer names than this is flagged as concentrated
+
+signals:
+  unusual_day_move: 0.05         # a holding moving 5% or more in a day is flagged
+  beta_residual: 0.03            # actual minus beta-implied move beyond 3% is flagged
+  negative_correlation: -0.20    # pairs below this are named (diversifiers, or a hedge you did not intend)
+  high_correlation: 0.80         # pairs above this are named (one bet held twice)
+
+risk:
+  lookback_sessions: 252         # one year of Kite daily candles
+  max_abs_log_return: 0.40       # larger one-day moves are treated as splits/bonuses and dropped
+  benchmark: NIFTY50
+
+proposal:
+  weighting: inverse_volatility  # inverse_volatility | hrp | equal
+  rebalance_threshold: 0.02      # trades only where |target - current| exceeds 2 points
+  cost_product: delivery         # cost schedule from costs_nse_equity.yaml

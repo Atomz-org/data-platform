@@ -1,0 +1,35 @@
+# AI governance and DORA overlay for trading/trading-india, in data-platform's
+# format. It layers over data-platform's floor (platform/src/pf/aidf/data/
+# defaults.yaml at the pin) and MAY ONLY TIGHTEN: loosening raises
+# AidfRelaxation when pf loads it.
+#
+#   uv run tst platform run -- govern check trading trading-india   # resolved configuration
+#   uv run tst platform run -- dora audit trading trading-india --no-run
+#
+# The desk is research-only and is not a financial entity under DORA Art. 2. It
+# keeps the framework in scope anyway, as a discipline: the audit's evidence
+# matrix is how a reviewer sees what is and is not controlled. Nothing here
+# authorises an order; CLAUDE.md rule 1 stands above this file.
+version: 1
+
+runtime:
+  # The warehouse is DuckDB (PF_DUCKDB_PATH), the floor's dialect.
+  sql_dialect: duckdb
+  # Every mart is a fact, a dimension or a report. Tightens the floor's
+  # snake_case pattern.
+  mart_pattern: "^(fct|dim|rpt)_[a-z0-9_]+$"
+
+dora:
+  # Accountable for this entity's ICT risk framework (Art. 5): the desk's team,
+  # never a person's address (CLAUDE.md rule 7).
+  owner: trading-science-desk
+  # No cloud: the warehouse is a local DuckDB file (group.yaml data.residency),
+  # so no infrastructure scan runs and Prowler-evidenced checks report
+  # `unverified`, never `pass`.
+  provider: ""
+  # The repository itself is the ICT estate that matters here: branch
+  # protection, required reviews and Actions permissions (RTS Art. 16, Art. 9).
+  extra_providers: [github]
+  github:
+    organization: Trading-Science-Hub
+    repositories: [trading-science-tree]

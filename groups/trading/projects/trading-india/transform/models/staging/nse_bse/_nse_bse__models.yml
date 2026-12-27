@@ -1,0 +1,56 @@
+version: 2
+
+models:
+  - name: stg_nse_bse__stock_metrics
+    description: Every value in IndianAPI's company and target-price payloads, one row each, with the number parsed.
+    meta: {ontology_class: FundamentalMetric}
+    columns:
+      - {name: metric_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: tool, meta: {role: status_enum}}
+      - {name: seq, meta: {role: ordinal}}
+      - {name: section, meta: {role: status_enum}}
+      - {name: metric_key, meta: {role: status_enum}}
+      - {name: display_name, meta: {role: free_text}}
+      - {name: value_text, meta: {role: free_text}}
+      - {name: value_number, meta: {role: ratio_statistic}, description: "The value as a number when it is one. Its meaning depends on the metric; never summed."}
+      - {name: match_text, meta: {role: free_text}}
+  - name: stg_nse_bse__news
+    description: News headlines IndianAPI attaches to a company.
+    meta: {ontology_class: NewsItem}
+    columns:
+      - {name: news_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: headline, meta: {role: free_text}}
+      - {name: published, meta: {role: free_text}}
+      - {name: url, meta: {role: free_text}}
+      - {name: news_source, meta: {role: free_text}}
+  - name: stg_nse_bse__market_movers
+    description: Rows of IndianAPI's market lists with numbers parsed and tickers in NSE form.
+    meta: {ontology_class: MarketMover}
+    columns:
+      - {name: mover_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: tool, meta: {role: status_enum}}
+      - {name: list_name, meta: {role: status_enum}}
+      - {name: rank, meta: {role: ordinal}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: company_name, meta: {role: free_text}}
+      - {name: last_price, meta: {role: unit_price}}
+      - {name: percent_change, meta: {role: return_fraction}}
+      - {name: volume, meta: {role: quantity}}
+      - {name: year_high, meta: {role: unit_price}}
+      - {name: year_low, meta: {role: unit_price}}
+      - {name: exchange_code, meta: {role: foreign_key, links_to: Exchange}}
+      - {name: raw_item, meta: {role: free_text}}
+  - name: stg_nse_bse__documents
+    description: Every saved Live-NSE-BSE tool result, verbatim.
+    meta: {ontology_class: MarketDataDocument}
+    columns:
+      - {name: document_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - {name: snapshot_date, meta: {role: event_time}}
+      - {name: tool, meta: {role: status_enum}}
+      - {name: tradingsymbol, meta: {role: foreign_key, links_to: Instrument}}
+      - {name: payload, meta: {role: free_text}}

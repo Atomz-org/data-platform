@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: strategy_library
+    schema: strategy_library
+    description: Published strategy cards (vendored awesome-claude-trading) and the desk's implemented registry, landed by dlt.
+    tables:
+      - name: strategy_cards
+        meta: {ontology_class: StrategyCard, grain: one published strategy idea}
+      - name: strategy_registry
+        meta: {ontology_class: Strategy, grain: one implemented strategy}

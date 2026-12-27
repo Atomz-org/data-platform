@@ -1,0 +1,17 @@
+# Where the trading family's loop findings and answers are delivered, in
+# data-platform's format (groups/<group>/notify.yaml, DORA Art. 14). Slack and
+# Teams both accept an incoming webhook with a `text` payload.
+#
+# Values are environment-variable names, never URLs: a webhook is a credential
+# and this file is committed. Set PF_NOTIFY_WEBHOOK_TRADING (or the per-channel
+# variables below) in the environment that runs the loops; `PF_NOTIFY_WEBHOOK`
+# overrides everything, for CI and laptops. Unset, nothing is sent and the
+# loops still write their reports and STATE.md.
+#
+# What goes out is desk research only: a cycle's verdicts and the head of the
+# ledger. A portfolio review is personal data (CLAUDE.md rule 7) and is never
+# posted to a channel.
+channels:
+  default: ${PF_NOTIFY_WEBHOOK_TRADING}
+  loops:   ${PF_NOTIFY_WEBHOOK_TRADING_LOOPS}
+  ask:     ${PF_NOTIFY_WEBHOOK_TRADING_ASK}

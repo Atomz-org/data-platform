@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: market_data
+    schema: market_data
+    description: Raw daily NSE bars and index levels landed by dlt (sources/market_data.py). Schema owned by the source.
+    tables:
+      - name: daily_bars
+        description: One instrument per NSE session, as quoted. Ontology concept PriceBar.
+        meta: {ontology_class: PriceBar, grain: one instrument per NSE session}
+      - name: index_bars
+        description: One index per NSE session. Ontology concept IndexLevel.
+        meta: {ontology_class: IndexLevel, grain: one index per NSE session}

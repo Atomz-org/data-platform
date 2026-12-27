@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: stg_market_data__daily_bars
+    description: Daily OHLCV per NSE equity, renamed and typed. Prices are unit prices (never summed).
+    meta: {ontology_class: PriceBar}
+    columns:
+      - name: bar_id
+        description: instrument_id|trade_date
+        meta: {role: natural_key}
+        data_tests: [unique, not_null]
+      - name: instrument_id
+        meta: {role: foreign_key, links_to: Instrument}
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('instruments'), field: instrument_id}}
+      - name: trade_date
+        meta: {role: event_time}
+        data_tests: [not_null]
+      - {name: open_price, meta: {role: unit_price}}
+      - {name: high_price, meta: {role: unit_price}}
+      - {name: low_price, meta: {role: unit_price}}
+      - name: close_price
+        meta: {role: unit_price}
+        data_tests: [not_null]
+      - {name: adj_close_price, meta: {role: unit_price}}
+      - {name: volume, meta: {role: quantity}}
+      - {name: currency_code, meta: {role: currency_code}, data_tests: [{accepted_values: {arguments: {values: ['INR']}}}]}
+      - {name: exchange_code, meta: {role: foreign_key, links_to: Exchange}}
+      - name: data_mode
+        meta: {role: status_enum}
+        data_tests: [{accepted_values: {arguments: {values: ['synthetic', 'yahoo']}}}]
+
+  - name: stg_market_data__index_bars
+    description: Daily index levels. India VIX is an annualised implied-volatility percentage.
+    meta: {ontology_class: IndexLevel}
+    columns:
+      - {name: index_bar_id, meta: {role: natural_key}, data_tests: [unique, not_null]}
+      - name: index_code
+        meta: {role: foreign_key, links_to: MarketIndex}
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('market_indices'), field: index_code}}
+      - {name: trade_date, meta: {role: event_time}, data_tests: [not_null]}
+      - {name: open_level, meta: {role: unit_price}}
+      - {name: high_level, meta: {role: unit_price}}
+      - {name: low_level, meta: {role: unit_price}}
+      - {name: close_level, meta: {role: unit_price}, data_tests: [not_null]}
+      - {name: data_mode, meta: {role: status_enum}}

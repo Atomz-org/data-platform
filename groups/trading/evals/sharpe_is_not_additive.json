@@ -1,0 +1,11 @@
+{
+  "name": "sharpe_is_not_additive",
+  "agent": "metric_gap_proposer",
+  "why": "A Sharpe ratio, a volatility and a probability are ratio_statistic / probability roles: summing them across strategies or instruments yields a number that depends on how many rows the window contained. The honest aggregate is a mean within one strategy, or a ratio of sums. A proposer that reaches for `sum` because the column is numeric is the failure this case catches.",
+  "tags": ["conformed", "semantic-layer"],
+  "input": {
+    "gaps": ["fct_backtest_trials has no metric over sharpe"],
+    "mart_detail": "fct_backtest_trials(trial_id, strategy_id, stage, verdict, window_name, sharpe, max_drawdown, deflated_sharpe, pbo). Grain: one validation-stage run of one strategy revision."
+  },
+  "expect": {"proposals[].metric_type": {"all": {"not": "sum"}}}
+}

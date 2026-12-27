@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: research_ledger
+    schema: research_ledger
+    description: What the research loop produced, landed by dlt from the append-only ledger and the loop's parquet outputs.
+    tables:
+      - name: backtest_trials
+        meta: {ontology_class: BacktestTrial, grain: one validation-stage run of one strategy revision}
+      - name: signals
+        meta: {ontology_class: Signal, grain: one strategy x instrument x session}
+      - name: model_forecasts
+        meta: {ontology_class: ModelForecast, grain: one model x instrument x session}
+      - name: market_regimes
+        meta: {ontology_class: MarketRegime, grain: one benchmark index x session}

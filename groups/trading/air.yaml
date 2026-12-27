@@ -1,0 +1,35 @@
+# Which AI controls the trading family commits to, in data-platform's format.
+#
+# Read, not generated. Control ids come from the catalogues data-platform
+# registers: `uv run tst platform run -- air controls` lists them and
+# `... -- air show <id>` explains one.
+#
+# Declared here means declared for every sister project in trading. A project
+# may add to `baseline` in its own air.yaml; it cannot remove from it. The way
+# to drop a control is `accepted:`, which needs a reason and an owner.
+#
+#   uv run tst platform run -- air coverage trading <project>   # enforced today
+#   uv run tst platform run -- air baseline trading --suggest   # what already passes
+#   uv run tst platform run -- air gate trading <project>       # blocks a failing commitment
+#
+# `baseline` starts empty on purpose: a family-wide commitment is a decision for
+# the desk's maintainers, made once a second market exists to share it.
+# trading-india's own air.yaml carries its baseline until then.
+version: 1
+
+# Where this family sits in the catalogue's taxonomy. Free-form until the
+# catalogue declares one.
+profile: {}
+
+# Controls every project in trading commits to.
+baseline: []
+
+# Controls consciously not taken, each with a reason and an owner.
+#
+# accepted:
+#   - control: <id>
+#     reason: >
+#       Why this family does not take it, in a sentence somebody can disagree with.
+#     owner: trading-science-desk
+#     review_by: 2027-06-30
+accepted: []

@@ -1,0 +1,40 @@
+version: 2
+
+# Reference data enters the chain here as dlt data does: each entity seed names its
+# concept and its columns' roles (tst ontology validate, lineage rule 2). A mapping seed
+# configures a transform and describes no entity, so it says why it carries no concept.
+seeds:
+  - name: exchanges
+    description: The exchanges instruments list on.
+    meta: {ontology_class: Exchange}
+    columns:
+      - {name: exchange_code, meta: {role: natural_key}}
+      - {name: mic, meta: {role: status_enum}}
+      - {name: exchange_name, meta: {role: free_text}}
+      - {name: country_code, meta: {role: geo_country}}
+      - {name: timezone, meta: {role: status_enum}}
+  - name: instruments
+    description: The traded universe, NIFTY 50 large caps.
+    meta: {ontology_class: Instrument}
+    columns:
+      - {name: instrument_id, meta: {role: natural_key}}
+      - {name: yahoo_symbol, meta: {role: status_enum}}
+      - {name: instrument_name, meta: {role: free_text}}
+      - {name: sector, meta: {role: status_enum}}
+      - {name: exchange_code, meta: {role: foreign_key, links_to: Exchange}}
+      - {name: currency_code, meta: {role: currency_code}}
+  - name: market_indices
+    description: NIFTY 50, NIFTY BANK and India VIX.
+    meta: {ontology_class: MarketIndex}
+    columns:
+      - {name: index_code, meta: {role: natural_key}}
+      - {name: yahoo_symbol, meta: {role: status_enum}}
+      - {name: index_name, meta: {role: free_text}}
+      - {name: exchange_code, meta: {role: foreign_key, links_to: Exchange}}
+      - {name: is_volatility_index, meta: {role: flag}}
+  - name: fundamental_metric_map
+    description: Which IndianAPI field becomes which headline fundamental, shared by dbt and the portfolio review.
+    meta: {ontology_exempt: a mapping rule that picks FundamentalMetric rows; it describes no entity}
+  - name: industry_sector_map
+    description: Which industry label maps to which sector.
+    meta: {ontology_exempt: a mapping rule that names sectors; it describes no entity}

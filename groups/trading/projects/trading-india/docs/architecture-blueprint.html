@@ -1,0 +1,1672 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="pf-blueprint-inputs" content="sha256:07e12080ae80723de3f81b62132f39b7cc692a25abaf05f2d4b2f62c2e5594b0">
+<meta name="generator" content="pf blueprint build">
+<title>trading-india Architecture Blueprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+:root {
+  --bg: #F3F5F3;
+  --surface: #FFFFFF;
+  --sunk: #E9EDEA;
+  --ink: #17201D;
+  --muted: #56635E;
+  --line: #D5DCD8;
+  --accent: #1D5C77;
+  --accent-soft: #DCEAF0;
+  --brass: #8E6512;
+  --brass-soft: #F3E8CF;
+  --ok: #2F7D5B;
+  --focus: #1D5C77;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --cond: "IBM Plex Sans Condensed", "Arial Narrow", "IBM Plex Sans", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0E1412; --surface: #151D1A; --sunk: #1B2521; --ink: #E4EBE8; --muted: #9AA8A3;
+    --line: #2A3632; --accent: #7DB9D2; --accent-soft: #17313B; --brass: #D8AE58; --brass-soft: #2E2715;
+    --ok: #6CC19A; --focus: #7DB9D2;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0E1412; --surface: #151D1A; --sunk: #1B2521; --ink: #E4EBE8; --muted: #9AA8A3;
+  --line: #2A3632; --accent: #7DB9D2; --accent-soft: #17313B; --brass: #D8AE58; --brass-soft: #2E2715;
+  --ok: #6CC19A; --focus: #7DB9D2;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--sans); padding-inline: 16px; }
+.shell { max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; padding-block: 32px 80px; }
+@media (max-width: 900px) { .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; } nav.index { position: static !important; max-height: none !important; } }
+h1, h2, h3, h4 { font-family: var(--cond); text-wrap: balance; margin: 0; letter-spacing: 0.005em; }
+h1 { font-size: clamp(30px, 4.2vw, 46px); line-height: 1.05; font-weight: 700; }
+h2 { font-size: 26px; font-weight: 700; line-height: 1.15; }
+h3 { font-size: 19px; font-weight: 600; }
+h4 { font-size: 16px; font-weight: 600; }
+p { margin: 0; max-width: 72ch; }
+code, .mono { font-family: var(--mono); font-size: 0.88em; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+nav.index { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 20px); align-self: start; max-height: calc(100vh - 40px); overflow: auto; font-size: 13.5px; }
+nav.index .brand { font-family: var(--cond); font-weight: 700; font-size: 15px; margin-bottom: 14px; }
+nav.index ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.index li a { display: grid; grid-template-columns: 34px 1fr; gap: 6px; padding: 5px 8px; border-radius: 6px; text-decoration: none; color: var(--muted); }
+nav.index li a:hover { background: var(--sunk); color: var(--ink); }
+nav.index li a .ph { font-family: var(--mono); font-size: 11.5px; color: var(--brass); padding-top: 2px; }
+nav.index .sub a { padding-left: 48px; grid-template-columns: 1fr; font-size: 12.5px; }
+
+header.top { display: grid; gap: 18px; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); }
+.lede { font-size: 17px; color: var(--muted); max-width: 70ch; }
+.stats { display: flex; flex-wrap: wrap; gap: 28px; font-variant-numeric: tabular-nums; }
+.stats div { display: grid; }
+.stats b { font-family: var(--cond); font-size: 28px; font-weight: 600; line-height: 1.1; }
+.stats span { font-size: 12.5px; color: var(--muted); }
+.miro { display: grid; gap: 8px; background: var(--accent-soft); border-radius: 10px; padding: 16px 18px; }
+.miro h3 { font-size: 16px; }
+.miro ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; max-width: 90ch; }
+
+section.phase { padding-top: 44px; display: grid; gap: 20px; scroll-margin-top: 16px; }
+.phase-head { display: grid; gap: 8px; }
+.phase-head .ph { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); }
+.phase-head p { color: var(--muted); }
+
+figure.dia { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; display: grid; }
+figure.dia figcaption { padding: 16px 18px 10px; display: grid; gap: 4px; }
+figure.dia figcaption p { color: var(--muted); font-size: 14px; }
+.tag { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.canvas { overflow-x: auto; padding: 8px 18px 14px; }
+.canvas pre.mermaid { margin: 0; background: transparent; font-family: var(--mono); font-size: 12px; white-space: pre; }
+.canvas svg { max-width: none !important; height: auto; }
+.canvas.wide svg { min-width: 1100px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 18px 16px; border-top: 1px solid var(--line); align-items: center; }
+button { font: 500 13px/1 var(--sans); color: var(--ink); background: var(--sunk); border: 1px solid var(--line); border-radius: 7px; padding: 8px 12px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.status { font-size: 12.5px; color: var(--ok); min-height: 1em; }
+.code { display: none; margin: 0 18px 16px; }
+.code.open { display: block; }
+.code textarea { width: 100%; min-height: 220px; font: 12px/1.45 var(--mono); color: var(--ink); background: var(--sunk); border: 1px solid var(--line); border-radius: 8px; padding: 10px; resize: vertical; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 20px; }
+
+.tablebox { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; display: grid; }
+.tablebox .head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 14px 18px; align-items: center; }
+.tablebox .head p { color: var(--muted); font-size: 13.5px; }
+.scroll { overflow: auto; max-height: 560px; border-top: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: 7px 12px; border-bottom: 1px solid var(--line); }
+th { position: sticky; top: 0; background: var(--sunk); font-family: var(--cond); font-weight: 600; font-size: 13px; z-index: 1; }
+td:first-child { white-space: nowrap; }
+td code { font-size: 12px; }
+input[type="search"], select { font: 14px var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; min-width: 0; }
+
+.explorer { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 16px; }
+.explorer .pick { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.explorer label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.hops { display: grid; gap: 14px; }
+.hop { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; }
+@media (max-width: 600px) { .hop { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.hop .lvl { font-family: var(--mono); font-size: 11.5px; color: var(--brass); padding-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 12.5px var(--mono); border-radius: 6px; padding: 4px 8px; color: #fff; cursor: pointer; border: 0; }
+.chip small { opacity: 0.8; }
+.expr { font: 12px/1.5 var(--mono); background: var(--sunk); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+.l-raw { background: #8A6A1C; } .l-seed { background: #6B6F2A; } .l-staging { background: #1F6F8B; }
+.l-intermediate { background: #2F7D5B; } .l-mart { background: #243B6B; } .l-report { background: #3E4A8A; }
+.l-semantic { background: #7A3E8E; } .l-util { background: #64748B; } .l-source { background: #475569; } .l-serve { background: #0F766E; } .l-ctl { background: #9F3A38; }
+details > summary { cursor: pointer; font-weight: 500; padding: 0 18px 14px; }
+footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; display: grid; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<!-- Generated by `pf blueprint build` from docs/blueprint.yaml and the project's artefacts. Do not edit by hand:
+     the next build discards the edit, and `pf blueprint check` judges the page on its inputs. -->
+<div class="shell">
+<nav class="index" aria-label="Architecture phases">
+  <div class="brand">trading-india Architecture Blueprint</div>
+  <ol><li><a href="#prelim"><span class="ph">P</span>Principles</a></li><li><a href="#vision"><span class="ph">A</span>Vision and context</a></li><li><a href="#business"><span class="ph">B</span>Business capabilities</a></li><li><a href="#data"><span class="ph">C</span>Data architecture</a></li><li class="sub"><a href="#conceptual">Conceptual model</a></li><li class="sub"><a href="#physical">Physical ER</a></li><li class="sub"><a href="#lineage">Model lineage</a></li><li class="sub"><a href="#explorer">Lineage explorer</a></li><li class="sub"><a href="#dictionary">Data dictionary</a></li><li><a href="#application"><span class="ph">C</span>Application architecture</a></li><li><a href="#technology"><span class="ph">D</span>Technology architecture</a></li><li><a href="#orchestration"><span class="ph">E/F</span>Orchestration and runs</a></li><li><a href="#governance"><span class="ph">G</span>Governance</a></li><li><a href="#catalogue"><span class="ph">H</span>Catalogues and decisions</a></li></ol>
+</nav>
+<main>
+<header class="top">
+  <div class="eyebrow">trading · trading-india · TOGAF 10 ADM views</div>
+  <h1>trading-india Architecture Blueprint</h1>
+  <p class="lede">End-to-end architecture of trading-india: data from kite, market_data, nse_bse, research_ledger, strategy_library lands through dlt, is modelled by dbt in DuckDB and measured by MetricFlow, published by Evidence and orchestrated by Dagster. Every diagram is generated from the project's own artefacts and configuration; <code>docs/blueprint.yaml</code> may override any of it.</p>
+  <div class="stats"><div><b>0</b><span>dbt models traced</span></div><div><b>0</b><span>columns with lineage</span></div><div><b>0</b><span>column-to-column edges</span></div><div><b>233</b><span>columns in the dictionary</span></div><div><b>9</b><span>diagrams, each Miro-ready</span></div></div>
+  <div class="miro">
+    <h3>Putting these on a Miro board</h3>
+    <ol>
+      <li><b>Copy for Miro</b> copies the diagram as Mermaid code. In Miro, open the diagram-from-code option (Mermaid) and paste. It arrives as editable shapes and connectors.</li>
+      <li><b>Copy image</b> puts a high-resolution PNG on the clipboard. Paste straight onto the board. Use this where Miro's Mermaid import does not support a diagram type.</li>
+      <li><b>Copy as table</b> copies tab-separated rows. Paste onto the board and Miro creates a table, the same as pasting from a spreadsheet.</li>
+    </ol>
+  </div>
+  <div class="legend" aria-label="Layer colours">
+    <span><i class="l-source"></i>External source</span><span><i class="l-raw"></i>Raw</span><span><i class="l-seed"></i>Reference seed</span>
+    <span><i class="l-staging"></i>Staging</span><span><i class="l-intermediate"></i>Intermediate</span><span><i class="l-mart"></i>Mart</span>
+    <span><i class="l-report"></i>Report board</span><span><i class="l-semantic"></i>Semantic</span><span><i class="l-serve"></i>Serving</span><span><i class="l-ctl"></i>Control and orchestration</span>
+  </div>
+</header>
+<section class="phase" id="prelim"><div class="phase-head"><span class="ph">Preliminary · Architecture principles</span><h2>Architecture principles</h2></div><div class="tablebox" data-table="principles"><div class="head"><div><h3>Principles</h3><p>6 principles</p></div><div><button type="button" data-copy-table="principles">Copy as table</button> <span class="status" role="status"></span></div></div><div class="scroll"><table><thead><tr><th>Principle</th><th>Statement</th><th>Enforced by</th></tr></thead><tbody><tr><td>Business logic does not cross entities</td><td>Own warehouse, dlt, dbt and graph; only a rollup reads sisters, read-only.</td><td>CLAUDE.md, gate</td></tr>
+<tr><td>dlt lands raw, dbt owns meaning</td><td>No transformation in a dlt resource; staging never joins.</td><td>group CLAUDE.md</td></tr>
+<tr><td>Joins come from the ontology</td><td>MDL join conditions are derived from realises edges, not guessed.</td><td>pf semantic mdl</td></tr>
+<tr><td>Generated files come from generators</td><td>Docs, indexes, MDL, pages and this blueprint are regenerated, never hand-edited.</td><td>pre-commit gate</td></tr>
+<tr><td>Agent actions are recorded</td><td>Intent, decision and execution are chained and anchored.</td><td>pf provenance verify</td></tr>
+<tr><td>Controls are named, not asserted</td><td>Each control carries a FINOS AIR id; coverage is derived.</td><td>pf air gate</td></tr></tbody></table></div></div></section><section class="phase" id="vision"><div class="phase-head"><span class="ph">Phase A · Architecture vision</span><h2>System context</h2></div><figure class="dia" data-key="context"><figcaption><span class="tag">A · Context</span><h4>System context</h4></figcaption><div class="canvas"><pre class="mermaid">%%{init: {&quot;flowchart&quot;: {&quot;htmlLabels&quot;: false, &quot;curve&quot;: &quot;basis&quot;}}}%%
+flowchart LR
+  subgraph ACT[&quot;People&quot;]
+    a1[&quot;Analysts and report readers&quot;]
+    a2[&quot;Data and analytics engineers&quot;]
+    a3[&quot;Governance and risk&quot;]
+  end
+  subgraph EXT[&quot;External data&quot;]
+    x_kite[&quot;kite&quot;]:::source
+    x_market_data[&quot;market_data&quot;]:::source
+    x_nse_bse[&quot;nse_bse&quot;]:::source
+    x_research_ledger[&quot;research_ledger&quot;]:::source
+    x_strategy_library[&quot;strategy_library&quot;]:::source
+  end
+  subgraph PF[&quot;trading-india on the data platform&quot;]
+    p1[&quot;Acquire and land&lt;br/&gt;dlt&quot;]:::raw
+    p2[&quot;Model and test&lt;br/&gt;dbt on DuckDB&quot;]:::mart
+    p3[&quot;Measure&lt;br/&gt;MetricFlow&quot;]:::semantic
+    p4[&quot;Publish&lt;br/&gt;Evidence&quot;]:::serve
+    p5[&quot;Catalogue&lt;br/&gt;OKF&quot;]:::serve
+    p6[&quot;Orchestrate&lt;br/&gt;Dagster&quot;]:::ctl
+    p7[&quot;Govern&lt;br/&gt;gate · provenance · AIR&quot;]:::ctl
+  end
+  subgraph AI[&quot;AI services&quot;]
+    c2[&quot;Claude Code sessions&lt;br/&gt;pf MCP server&quot;]
+  end
+  gh[&quot;GitHub&lt;br/&gt;PRs · Actions&quot;]
+  x_kite --&gt; p1
+  x_market_data --&gt; p1
+  x_nse_bse --&gt; p1
+  x_research_ledger --&gt; p1
+  x_strategy_library --&gt; p1
+  p1 --&gt; p2 --&gt; p3
+  p6 -.-&gt; p1
+  p6 -.-&gt; p2
+  p7 -.-&gt; p2
+  a2 --&gt; p2
+  a2 --&gt; gh
+  a3 --&gt; p7
+  gh --&gt; p7
+  c2 --&gt; p2
+  p3 --&gt; p4
+  p6 -.-&gt; p4
+  a1 --&gt; p4
+  p2 --&gt; p5
+  p6 -.-&gt; p5
+  classDef source fill:#475569,stroke:#475569,color:#ffffff
+  classDef raw fill:#8A6A1C,stroke:#8A6A1C,color:#ffffff
+  classDef mart fill:#243B6B,stroke:#243B6B,color:#ffffff
+  classDef semantic fill:#7A3E8E,stroke:#7A3E8E,color:#ffffff
+  classDef serve fill:#0F766E,stroke:#0F766E,color:#ffffff
+  classDef ctl fill:#9F3A38,stroke:#9F3A38,color:#ffffff
+</pre></div><div class="tools"></div></figure></section><section class="phase" id="business"><div class="phase-head"><span class="ph">Phase B · Business architecture</span><h2>Capability map</h2></div><figure class="dia" data-key="capability"><figcaption><span class="tag">B · Capabilities</span><h4>Capabilities</h4></figcaption><div class="canvas wide"><pre class="mermaid">%%{init: {&quot;flowchart&quot;: {&quot;htmlLabels&quot;: false, &quot;curve&quot;: &quot;basis&quot;}}}%%
+flowchart LR
+  subgraph C1[&quot;1 Acquire and land&quot;]
+    direction TB
+    c1_kite[&quot;kite&lt;br/&gt;11 table(s)&quot;]:::raw
+    c1_market_data[&quot;market_data&lt;br/&gt;2 table(s)&quot;]:::raw
+    c1_nse_bse[&quot;nse_bse&lt;br/&gt;4 table(s)&quot;]:::raw
+    c1_research_ledger[&quot;research_ledger&lt;br/&gt;4 table(s)&quot;]:::raw
+    c1_strategy_library[&quot;strategy_library&lt;br/&gt;2 table(s)&quot;]:::raw
+    c1_seeds[&quot;Reference seeds&quot;]:::raw
+  end
+  subgraph C2[&quot;2 Conform&quot;]
+    direction TB
+    c2_staging[&quot;Staging&lt;br/&gt;23 model(s)&quot;]:::mart
+    c2_intermediate[&quot;Intermediate&lt;br/&gt;4 model(s)&quot;]:::mart
+    c2_marts[&quot;Marts&lt;br/&gt;29 model(s)&quot;]:::mart
+    c2_tests[&quot;Data tests&lt;br/&gt;149&quot;]:::mart
+  end
+  subgraph C3[&quot;3 Measure&quot;]
+    direction TB
+    c3_m[&quot;Governed metrics&lt;br/&gt;69&quot;]:::semantic
+  end
+  subgraph C4[&quot;4 Publish and ask&quot;]
+    direction TB
+    c4_d[&quot;Dashboards&lt;br/&gt;71 exposure(s)&quot;]:::serve
+  end
+  subgraph C5[&quot;5 Decide&quot;]
+    direction TB
+    c5_k[&quot;Knowledge graph and context card&quot;]:::serve
+    c5_d[&quot;Decision records&lt;br/&gt;15&quot;]:::serve
+    c5_c[&quot;Catalogue&lt;br/&gt;OKF&quot;]:::serve
+  end
+  subgraph C6[&quot;Across every stage · Governance and change&quot;]
+    direction TB
+    c6_g[&quot;Commit gate and harness maps&quot;]:::ctl
+    c6_p[&quot;Provenance ledger&quot;]:::ctl
+    c6_a[&quot;AI controls · FINOS AIR&quot;]:::ctl
+  end
+  C1 --&gt; C2 --&gt; C3 --&gt; C4 --&gt; C5
+  C6 -.- C1
+  C6 -.- C5
+  classDef raw fill:#8A6A1C,stroke:#8A6A1C,color:#ffffff
+  classDef mart fill:#243B6B,stroke:#243B6B,color:#ffffff
+  classDef semantic fill:#7A3E8E,stroke:#7A3E8E,color:#ffffff
+  classDef serve fill:#0F766E,stroke:#0F766E,color:#ffffff
+  classDef ctl fill:#9F3A38,stroke:#9F3A38,color:#ffffff
+</pre></div><div class="tools"></div></figure></section><section class="phase" id="data"><div class="phase-head"><span class="ph">Phase C · Data architecture</span><h2>From ontology to column</h2><p>Four levels: business concepts, the physical models and their joins, lineage between models, and lineage between individual columns.</p></div><figure class="dia" data-key="conceptual" id="conceptual"><figcaption><span class="tag">C · Conceptual</span><h4>Ontology concepts and relations</h4><p>Concepts this project's tables instantiate, their relations and properties, from <code>kg/graph.json</code>.</p></figcaption><div class="canvas"><pre class="mermaid">erDiagram
+  BACKTESTTRIAL }o--|| VALIDATIONSTAGE : &quot;backtest_trial_at_validation_stage&quot;
+  BACKTESTTRIAL }o--|| STRATEGY : &quot;backtest_trial_of_strategy&quot;
+  BACKTESTTRIAL }o--|| STRATEGYREVISION : &quot;backtest_trial_of_strategy_revision&quot;
+  BROKERORDER }o--|| BROKERACCOUNT : &quot;broker_order_in_broker_account&quot;
+  BROKERORDER }o--|| INSTRUMENT : &quot;broker_order_of_instrument&quot;
+  BROKERORDER }o--|| EXCHANGE : &quot;broker_order_on_exchange&quot;
+  FUNDAMENTALMETRIC }o--|| INSTRUMENT : &quot;fundamental_metric_of_instrument&quot;
+  FUNDSSNAPSHOT }o--|| BROKERACCOUNT : &quot;funds_snapshot_of_broker_account&quot;
+  GTTTRIGGER }o--|| BROKERACCOUNT : &quot;gtt_trigger_in_broker_account&quot;
+  GTTTRIGGER }o--|| INSTRUMENT : &quot;gtt_trigger_of_instrument&quot;
+  GTTTRIGGER }o--|| EXCHANGE : &quot;gtt_trigger_on_exchange&quot;
+  HOLDING }o--|| BROKERACCOUNT : &quot;holding_in_broker_account&quot;
+  HOLDING }o--|| INSTRUMENT : &quot;holding_of_instrument&quot;
+  HOLDING }o--|| EXCHANGE : &quot;holding_on_exchange&quot;
+  INDEXLEVEL }o--|| MARKETINDEX : &quot;index_level_of_market_index&quot;
+  INDEXLEVEL }o--|| TRADINGSESSION : &quot;index_level_on_trading_session&quot;
+  MARKETFEATURE ||--|| PRICEBAR : &quot;market_feature_from_price_bar&quot;
+  MARKETMOVER }o--|| INSTRUMENT : &quot;market_mover_of_instrument&quot;
+  MARKETREGIME ||--|| MARKETSTATE : &quot;market_regime_beside_market_state&quot;
+  MARKETREGIME }o--|| MARKETINDEX : &quot;market_regime_of_market_index&quot;
+  MARKETSTATE ||--|| INDEXLEVEL : &quot;market_state_from_index_level&quot;
+  MODELFORECAST }o--|| INSTRUMENT : &quot;model_forecast_for_instrument&quot;
+  MUTUALFUNDORDER }o--|| BROKERACCOUNT : &quot;mutual_fund_order_in_broker_account&quot;
+  MUTUALFUNDSIP }o--|| BROKERACCOUNT : &quot;mutual_fund_sip_in_broker_account&quot;
+  NEWSITEM }o--|| INSTRUMENT : &quot;news_item_about_instrument&quot;
+  POSITION }o--|| BROKERACCOUNT : &quot;position_in_broker_account&quot;
+  POSITION }o--|| INSTRUMENT : &quot;position_of_instrument&quot;
+  POSITION }o--|| EXCHANGE : &quot;position_on_exchange&quot;
+  PRICEBAR }o--|| INSTRUMENT : &quot;price_bar_of_instrument&quot;
+  PRICEBAR }o--|| EXCHANGE : &quot;price_bar_on_exchange&quot;
+  PRICEBAR }o--|| TRADINGSESSION : &quot;price_bar_on_trading_session&quot;
+  SIGNAL }o--|| INSTRUMENT : &quot;signal_for_instrument&quot;
+  SIGNAL }o--|| STRATEGY : &quot;signal_of_strategy&quot;
+  STRATEGY }o--|| STRATEGYCARD : &quot;strategy_implements_card&quot;
+  STRATEGYREVISION }o--|| STRATEGY : &quot;strategy_revision_of_strategy&quot;
+  TRADE }o--|| BROKERORDER : &quot;trade_fills_broker_order&quot;
+  TRADE }o--|| BROKERACCOUNT : &quot;trade_in_broker_account&quot;
+  TRADE }o--|| INSTRUMENT : &quot;trade_of_instrument&quot;
+  TRADE }o--|| EXCHANGE : &quot;trade_on_exchange&quot;
+  BACKTESTTRIAL {
+    DECIMAL deflated_sharpe &quot;probability&quot;
+    DECIMAL max_drawdown &quot;rate_fraction&quot;
+    DECIMAL pbo &quot;probability&quot;
+    VARCHAR record_hash &quot;free_text&quot;
+    DECIMAL sharpe &quot;ratio_statistic&quot;
+    VARCHAR stage &quot;status_enum&quot;
+    TIMESTAMP started_at &quot;event_time&quot;
+    VARCHAR strategy_id &quot;foreign_key&quot;
+  }
+  BROKERACCOUNT {
+    VARCHAR account_ref PK &quot;natural_key&quot;
+    VARCHAR broker &quot;status_enum&quot;
+    VARCHAR exchanges &quot;free_text&quot;
+    VARCHAR products &quot;free_text&quot;
+    VARCHAR user_type &quot;status_enum&quot;
+  }
+  BROKERORDER {
+    VARCHAR account_ref &quot;foreign_key&quot;
+    DECIMAL average_price &quot;unit_price&quot;
+    BIGINT filled_quantity &quot;quantity&quot;
+    VARCHAR order_id &quot;natural_key&quot;
+    VARCHAR order_key PK &quot;surrogate_key&quot;
+    TIMESTAMP order_timestamp &quot;event_time&quot;
+    DECIMAL price &quot;unit_price&quot;
+    BIGINT quantity &quot;quantity&quot;
+  }
+  EXCHANGE {
+    VARCHAR country_code &quot;geo_country&quot;
+    VARCHAR exchange_code PK &quot;natural_key&quot;
+    VARCHAR mic &quot;status_enum&quot;
+    VARCHAR timezone &quot;status_enum&quot;
+  }
+  FUNDAMENTALMETRIC {
+    VARCHAR metric_id PK &quot;natural_key&quot;
+    VARCHAR metric_key &quot;status_enum&quot;
+    VARCHAR section &quot;status_enum&quot;
+    DATE snapshot_date &quot;event_time&quot;
+    VARCHAR tradingsymbol &quot;foreign_key&quot;
+    VARCHAR value_text &quot;free_text&quot;
+  }
+  FUNDSSNAPSHOT {
+    VARCHAR account_ref &quot;foreign_key&quot;
+    DECIMAL available_cash &quot;money_amount&quot;
+    VARCHAR funds_id PK &quot;natural_key&quot;
+    DECIMAL net &quot;money_amount&quot;
+    VARCHAR segment &quot;status_enum&quot;
+    DATE snapshot_date &quot;event_time&quot;
+  }
+  GTTTRIGGER {
+    VARCHAR account_ref &quot;foreign_key&quot;
+    VARCHAR gtt_id &quot;natural_key&quot;
+    VARCHAR gtt_key PK &quot;surrogate_key&quot;
+    DECIMAL last_price &quot;unit_price&quot;
+    DATE snapshot_date &quot;event_time&quot;
+    VARCHAR status &quot;status_enum&quot;
+    VARCHAR tradingsymbol &quot;foreign_key&quot;
+    VARCHAR trigger_type &quot;status_enum&quot;
+  }
+  HOLDING {
+    VARCHAR account_ref &quot;foreign_key&quot;
+    DECIMAL average_price &quot;unit_price&quot;
+    VARCHAR holding_id PK &quot;natural_key&quot;
+    DECIMAL last_price &quot;unit_price&quot;
+    DECIMAL market_value &quot;money_amount&quot;
+    BIGINT quantity &quot;quantity&quot;
+    DATE snapshot_date &quot;event_time&quot;
+    VARCHAR tradingsymbol &quot;foreign_key&quot;
+  }
+  INDEXLEVEL {
+    DECIMAL close &quot;unit_price&quot;
+    VARCHAR index_bar_id PK &quot;natural_key&quot;
+    VARCHAR index_code &quot;foreign_key&quot;
+    DATE trade_date &quot;event_time&quot;
+  }
+  INSTRUMENT {
+    VARCHAR currency_code &quot;currency_code&quot;
+    VARCHAR exchange_code &quot;foreign_key&quot;
+    VARCHAR instrument_id PK &quot;natural_key&quot;
+    VARCHAR instrument_name &quot;free_text&quot;
+    VARCHAR sector &quot;status_enum&quot;
+  }
+  MARKETDATADOCUMENT {
+    VARCHAR document_id PK &quot;natural_key&quot;
+    VARCHAR payload &quot;free_text&quot;
+    DATE snapshot_date &quot;event_time&quot;
+    VARCHAR tool &quot;status_enum&quot;
+  }
+  MARKETFEATURE {
+    VARCHAR feature_id PK &quot;natural_key&quot;
+    VARCHAR instrument_id &quot;foreign_key&quot;
+    DECIMAL mom_12_1 &quot;return_fraction&quot;
+    DECIMAL rsi_14 &quot;ratio_statistic&quot;
+    DATE trade_date &quot;event_time&quot;
+    DECIMAL vol_21 &quot;ratio_statistic&quot;
+  }
+  MARKETINDEX {
+    VARCHAR index_code PK &quot;natural_key&quot;
+    BOOLEAN is_volatility_index &quot;flag&quot;
+  }
+  MARKETMOVER {
+    DECIMAL last_price &quot;unit_price&quot;
+    VARCHAR list_name &quot;status_enum&quot;
+    VARCHAR mover_id PK &quot;natural_key&quot;
+    DECIMAL percent_change &quot;return_fraction&quot;
+    DATE snapshot_date &quot;event_time&quot;
+    VARCHAR tradingsymbol &quot;foreign_key&quot;
+  }
+  MARKETREGIME {
+    DECIMAL garch_vol_forecast &quot;ratio_statistic&quot;
+    VARCHAR index_code &quot;foreign_key&quot;
+    DATE regime_date &quot;event_time&quot;
+    VARCHAR regime_id PK &quot;natural_key&quot;
+    VARCHAR regime_label &quot;status_enum&quot;
+    DECIMAL stress_probability &quot;probability&quot;
+  }
+  MARKETSTATE {
+    VARCHAR index_code &quot;foreign_key&quot;
+    VARCHAR market_state_id PK &quot;natural_key&quot;
+    DATE trade_date &quot;event_time&quot;
+    VARCHAR trend_state &quot;status_enum&quot;
+    DECIMAL vol_percentile_1y &quot;rate_fraction&quot;
+    VARCHAR volatility_state &quot;status_enum&quot;
+  }
+  MODELFORECAST {
+    DATE forecast_date &quot;event_time&quot;
+    VARCHAR forecast_id PK &quot;natural_key&quot;
+    VARCHAR instrument_id &quot;foreign_key&quot;
+    VARCHAR model_id &quot;status_enum&quot;
+    DECIMAL prob_up &quot;probability&quot;
+  }
+  MUTUALFUNDORDER {
+    VARCHAR account_ref &quot;foreign_key&quot;
+    DECIMAL amount &quot;money_amount&quot;
+    VARCHAR fund &quot;free_text&quot;
+    VARCHAR order_id &quot;natural_key&quot;
+    VARCHAR order_key PK &quot;surrogate_key&quot;
+    TIMESTAMP order_timestamp &quot;event_time&quot;
+    VARCHAR status &quot;status_enum&quot;
+    VARCHAR transaction_type &quot;status_enum&quot;
+  }
+  MUTUALFUNDSIP {
+    VARCHAR account_ref &quot;foreign_key&quot;
+    VARCHAR frequency &quot;status_enum&quot;
+    VARCHAR fund &quot;free_text&quot;
+    DECIMAL instalment_amount &quot;money_amount&quot;
+    VARCHAR sip_id &quot;natural_key&quot;
+    VARCHAR sip_key PK &quot;surrogate_key&quot;
+    DATE snapshot_date &quot;event_time&quot;
+    VARCHAR status &quot;status_enum&quot;
+  }
+  NEWSITEM {
+    VARCHAR headline &quot;free_text&quot;
+    VARCHAR news_id PK &quot;natural_key&quot;
+    DATE snapshot_date &quot;event_time&quot;
+    VARCHAR tradingsymbol &quot;foreign_key&quot;
+    VARCHAR url &quot;free_text&quot;
+  }
+  POSITION {
+    VARCHAR account_ref &quot;foreign_key&quot;
+    DECIMAL pnl &quot;money_amount&quot;
+    VARCHAR position_id PK &quot;natural_key&quot;
+    VARCHAR product &quot;status_enum&quot;
+    BIGINT quantity &quot;quantity&quot;
+    DATE snapshot_date &quot;event_time&quot;
+    VARCHAR tradingsymbol &quot;foreign_key&quot;
+  }
+  PRICEBAR {
+    DECIMAL adj_close &quot;unit_price&quot;
+    VARCHAR bar_id PK &quot;natural_key&quot;
+    DECIMAL close &quot;unit_price&quot;
+    VARCHAR currency &quot;currency_code&quot;
+    VARCHAR instrument_id &quot;foreign_key&quot;
+    DATE trade_date &quot;event_time&quot;
+    BIGINT volume &quot;quantity&quot;
+  }
+  SIGNAL {
+    VARCHAR instrument_id &quot;foreign_key&quot;
+    DATE signal_date &quot;event_time&quot;
+    VARCHAR signal_id PK &quot;natural_key&quot;
+    VARCHAR strategy_id &quot;foreign_key&quot;
+    DECIMAL target_weight &quot;weight&quot;
+  }
+  STRATEGY {
+    VARCHAR card_id &quot;foreign_key&quot;
+    VARCHAR family &quot;status_enum&quot;
+    BOOLEAN requires_fno &quot;flag&quot;
+    BIGINT revision &quot;quantity&quot;
+    VARCHAR strategy_id PK &quot;natural_key&quot;
+  }
+  STRATEGYCARD {
+    VARCHAR asset_class &quot;status_enum&quot;
+    VARCHAR card_id PK &quot;natural_key&quot;
+    VARCHAR level &quot;status_enum&quot;
+    VARCHAR reference &quot;free_text&quot;
+    VARCHAR source_commit &quot;free_text&quot;
+  }
+  STRATEGYREVISION {
+    DECIMAL deflated_sharpe &quot;probability&quot;
+    DECIMAL holdout_sharpe &quot;ratio_statistic&quot;
+    VARCHAR outcome &quot;status_enum&quot;
+    DECIMAL pbo &quot;probability&quot;
+    BIGINT revision &quot;ordinal&quot;
+    VARCHAR strategy_id &quot;foreign_key&quot;
+    VARCHAR strategy_revision_id PK &quot;natural_key&quot;
+  }
+  TRADE {
+    VARCHAR account_ref &quot;foreign_key&quot;
+    DECIMAL average_price &quot;unit_price&quot;
+    TIMESTAMP fill_timestamp &quot;event_time&quot;
+    VARCHAR order_id &quot;foreign_key&quot;
+    BIGINT quantity &quot;quantity&quot;
+    VARCHAR trade_id &quot;natural_key&quot;
+    VARCHAR trade_key PK &quot;surrogate_key&quot;
+    VARCHAR tradingsymbol &quot;foreign_key&quot;
+  }
+  TRADINGSESSION {
+    BIGINT days_since_prior_session &quot;quantity&quot;
+    BOOLEAN is_month_end_session &quot;flag&quot;
+    BOOLEAN is_week_end_session &quot;flag&quot;
+    BIGINT session_index &quot;ordinal&quot;
+    DATE trade_date PK &quot;event_time&quot;
+  }
+  VALIDATIONSTAGE {
+    BIGINT failed &quot;quantity&quot;
+    BIGINT passed &quot;quantity&quot;
+    BIGINT revisions &quot;quantity&quot;
+    VARCHAR stage PK &quot;natural_key&quot;
+  }</pre></div><div class="tools"></div></figure><figure class="dia" data-key="physical" id="physical"><figcaption><span class="tag">C · Logical / physical</span><h4>Mart ER model, as served to Wren</h4><p>All 29 models and 29 relationships in <code>mdl/mdl.json</code>. Each entity shows its primary key, foreign keys, event time and key measures; the full column list is in the data dictionary.</p></figcaption><div class="canvas wide"><pre class="mermaid">erDiagram
+  FCT_BACKTEST_TRIALS }o--|| DIM_STRATEGIES : &quot;strategy_id&quot;
+  FCT_STRATEGY_LEADERBOARD }o--|| DIM_STRATEGIES : &quot;strategy_id&quot;
+  FCT_BROKER_ORDERS }o--|| DIM_INSTRUMENTS : &quot;tradingsymbol&quot;
+  FCT_BROKER_PRICES_DAILY }o--|| DIM_INSTRUMENTS : &quot;tradingsymbol&quot;
+  FCT_BROKER_TRADES }o--|| DIM_INSTRUMENTS : &quot;tradingsymbol&quot;
+  FCT_DAILY_BARS }o--|| DIM_INSTRUMENTS : &quot;instrument_id&quot;
+  FCT_FEATURE_STORE_DAILY }o--|| DIM_INSTRUMENTS : &quot;instrument_id&quot;
+  FCT_GTT_TRIGGERS_DAILY }o--|| DIM_INSTRUMENTS : &quot;tradingsymbol&quot;
+  FCT_MARKET_MOVERS_DAILY }o--|| DIM_INSTRUMENTS : &quot;tradingsymbol&quot;
+  FCT_MARKET_MOVERS_DAILY }o--|| DIM_INSTRUMENTS : &quot;instrument_id&quot;
+  FCT_PORTFOLIO_HOLDINGS_DAILY }o--|| DIM_INSTRUMENTS : &quot;tradingsymbol&quot;
+  FCT_STOCK_FUNDAMENTALS_DAILY }o--|| DIM_INSTRUMENTS : &quot;tradingsymbol&quot;
+  FCT_STOCK_FUNDAMENTALS_DAILY }o--|| DIM_INSTRUMENTS : &quot;instrument_id&quot;
+  FCT_STOCK_NEWS }o--|| DIM_INSTRUMENTS : &quot;tradingsymbol&quot;
+  FCT_STOCK_NEWS }o--|| DIM_INSTRUMENTS : &quot;instrument_id&quot;
+  DIM_INSTRUMENTS }o--|| DIM_EXCHANGES : &quot;exchange_code&quot;
+  FCT_BROKER_ORDERS }o--|| DIM_EXCHANGES : &quot;exchange_code&quot;
+  FCT_GTT_TRIGGERS_DAILY }o--|| DIM_EXCHANGES : &quot;exchange_code&quot;
+  FCT_MARKET_MOVERS_DAILY }o--|| DIM_EXCHANGES : &quot;exchange_code&quot;
+  FCT_ACCOUNT_FUNDS_DAILY }o--|| DIM_BROKER_ACCOUNTS : &quot;account_ref&quot;
+  FCT_BROKER_ORDERS }o--|| DIM_BROKER_ACCOUNTS : &quot;account_ref&quot;
+  FCT_BROKER_TRADES }o--|| DIM_BROKER_ACCOUNTS : &quot;account_ref&quot;
+  FCT_GTT_TRIGGERS_DAILY }o--|| DIM_BROKER_ACCOUNTS : &quot;account_ref&quot;
+  FCT_MF_HOLDINGS_DAILY }o--|| DIM_BROKER_ACCOUNTS : &quot;account_ref&quot;
+  FCT_MF_ORDERS }o--|| DIM_BROKER_ACCOUNTS : &quot;account_ref&quot;
+  FCT_MF_SIPS_DAILY }o--|| DIM_BROKER_ACCOUNTS : &quot;account_ref&quot;
+  FCT_PORTFOLIO_HOLDINGS_DAILY }o--|| DIM_BROKER_ACCOUNTS : &quot;account_ref&quot;
+  FCT_PORTFOLIO_POSITIONS_DAILY }o--|| DIM_BROKER_ACCOUNTS : &quot;account_ref&quot;
+  FCT_BROKER_TRADES }o--|| FCT_BROKER_ORDERS : &quot;order_key&quot;
+  DIM_BROKER_ACCOUNTS {
+    VARCHAR account_ref PK
+    VARCHAR broker
+    BOOLEAN has_fno_product
+    DATE as_of_date
+  }
+  DIM_EXCHANGES {
+    VARCHAR exchange_code PK
+  }
+  DIM_INSTRUMENTS {
+    VARCHAR instrument_id PK
+    VARCHAR exchange_code FK &quot;to dim_exchanges&quot;
+    VARCHAR sector
+  }
+  DIM_MARKET_INDICES {
+    VARCHAR index_code PK
+  }
+  DIM_STRATEGIES {
+    VARCHAR strategy_id PK
+    VARCHAR research_status
+  }
+  DIM_TRADING_CALENDAR {
+    TIMESTAMP trade_date
+    BIGINT days_since_prior_session
+    BIGINT session_index
+    BOOLEAN is_month_end_session
+    BOOLEAN is_week_end_session
+  }
+  FCT_ACCOUNT_FUNDS_DAILY {
+    VARCHAR funds_id PK
+    VARCHAR account_ref FK &quot;to dim_broker_accounts&quot;
+    TIMESTAMP snapshot_date
+    DECIMAL net
+    DECIMAL available_cash
+    VARCHAR segment
+  }
+  FCT_BACKTEST_TRIALS {
+    VARCHAR trial_id PK
+    VARCHAR strategy_id FK &quot;to dim_strategies&quot;
+    VARCHAR deflated_sharpe
+    VARCHAR pbo
+  }
+  FCT_BROKER_ORDERS {
+    VARCHAR order_key PK
+    VARCHAR account_ref FK &quot;to dim_broker_accounts&quot;
+    VARCHAR tradingsymbol FK &quot;to dim_instruments&quot;
+    VARCHAR exchange_code FK &quot;to dim_exchanges&quot;
+    VARCHAR order_id
+    TIMESTAMP order_timestamp
+    BIGINT quantity
+    BIGINT filled_quantity
+    MORE more_columns &quot;8 more in the data dictionary&quot;
+  }
+  FCT_BROKER_PRICES_DAILY {
+    VARCHAR candle_id PK
+    VARCHAR tradingsymbol FK &quot;to dim_instruments&quot;
+    TIMESTAMP trade_date
+    DECIMAL close_price
+    DECIMAL log_ret_1d
+  }
+  FCT_BROKER_TRADES {
+    VARCHAR trade_key PK
+    VARCHAR order_key FK &quot;to fct_broker_orders&quot;
+    VARCHAR account_ref FK &quot;to dim_broker_accounts&quot;
+    VARCHAR tradingsymbol FK &quot;to dim_instruments&quot;
+    VARCHAR trade_id
+    TIMESTAMP fill_timestamp
+    BIGINT quantity
+    DECIMAL average_price
+    MORE more_columns &quot;4 more in the data dictionary&quot;
+  }
+  FCT_DAILY_BARS {
+    VARCHAR bar_id PK
+    VARCHAR instrument_id FK &quot;to dim_instruments&quot;
+    TIMESTAMP trade_date
+    DECIMAL close_price
+    DECIMAL adj_close_price
+    BIGINT volume
+    DECIMAL ret_1d
+    DECIMAL log_ret_1d
+  }
+  FCT_FEATURE_STORE_DAILY {
+    VARCHAR feature_id PK
+    VARCHAR instrument_id FK &quot;to dim_instruments&quot;
+    TIMESTAMP trade_date
+    DECIMAL ret_1d
+    DECIMAL ret_5d
+    DECIMAL ret_21d
+    DECIMAL ret_63d
+    DECIMAL ret_126d
+    MORE more_columns &quot;17 more in the data dictionary&quot;
+  }
+  FCT_GTT_TRIGGERS_DAILY {
+    VARCHAR gtt_key PK
+    VARCHAR account_ref FK &quot;to dim_broker_accounts&quot;
+    VARCHAR tradingsymbol FK &quot;to dim_instruments&quot;
+    VARCHAR exchange_code FK &quot;to dim_exchanges&quot;
+    VARCHAR gtt_id
+    TIMESTAMP snapshot_date
+    DECIMAL last_price
+    BIGINT leg_quantity
+    MORE more_columns &quot;2 more in the data dictionary&quot;
+  }
+  FCT_INDEX_DAILY {
+    VARCHAR index_bar_id PK
+    DECIMAL close_level
+  }
+  FCT_MARKET_MOVERS_DAILY {
+    VARCHAR mover_id PK
+    VARCHAR tradingsymbol FK &quot;to dim_instruments&quot;
+    VARCHAR instrument_id FK &quot;to dim_instruments&quot;
+    VARCHAR exchange_code FK &quot;to dim_exchanges&quot;
+    TIMESTAMP snapshot_date
+    DECIMAL last_price
+    BIGINT volume
+    DECIMAL year_high
+    MORE more_columns &quot;7 more in the data dictionary&quot;
+  }
+  FCT_MARKET_REGIMES_DAILY {
+    VARCHAR regime_id PK
+  }
+  FCT_MARKET_STATE_DAILY {
+    VARCHAR market_state_id PK
+    TIMESTAMP trade_date
+    DECIMAL close_level
+    VARCHAR index_code
+    DECIMAL vol_21_annualized
+    DECIMAL vol_percentile_1y
+    VARCHAR trend_state
+    VARCHAR volatility_state
+  }
+  FCT_MF_HOLDINGS_DAILY {
+    VARCHAR holding_id PK
+    VARCHAR account_ref FK &quot;to dim_broker_accounts&quot;
+    TIMESTAMP snapshot_date
+    BIGINT units
+    DECIMAL average_price
+    DECIMAL last_price
+    DECIMAL market_value
+    DECIMAL cost_value
+    MORE more_columns &quot;5 more in the data dictionary&quot;
+  }
+  FCT_MF_ORDERS {
+    VARCHAR order_key PK
+    VARCHAR account_ref FK &quot;to dim_broker_accounts&quot;
+    VARCHAR order_id
+    BIGINT units
+    DECIMAL amount
+    DECIMAL average_price
+    DATE order_date
+    VARCHAR fund
+    MORE more_columns &quot;3 more in the data dictionary&quot;
+  }
+  FCT_MF_SIPS_DAILY {
+    VARCHAR sip_key PK
+    VARCHAR account_ref FK &quot;to dim_broker_accounts&quot;
+    VARCHAR sip_id
+    TIMESTAMP snapshot_date
+    DECIMAL instalment_amount
+    BIGINT completed_instalments
+    VARCHAR fund
+    VARCHAR status
+    MORE more_columns &quot;3 more in the data dictionary&quot;
+  }
+  FCT_MODEL_FORECASTS_DAILY {
+    VARCHAR forecast_id PK
+    DECIMAL prob_up
+  }
+  FCT_PORTFOLIO_HOLDINGS_DAILY {
+    VARCHAR holding_id PK
+    VARCHAR account_ref FK &quot;to dim_broker_accounts&quot;
+    VARCHAR tradingsymbol FK &quot;to dim_instruments&quot;
+    TIMESTAMP snapshot_date
+    BIGINT quantity
+    DECIMAL average_price
+    DECIMAL last_price
+    DECIMAL market_value
+    MORE more_columns &quot;7 more in the data dictionary&quot;
+  }
+  FCT_PORTFOLIO_POSITIONS_DAILY {
+    VARCHAR position_id PK
+    VARCHAR account_ref FK &quot;to dim_broker_accounts&quot;
+    TIMESTAMP snapshot_date
+    BIGINT quantity
+    DECIMAL pnl
+    BOOLEAN in_research_universe
+  }
+  FCT_STOCK_FUNDAMENTALS_DAILY {
+    VARCHAR fundamentals_id PK
+    VARCHAR tradingsymbol FK &quot;to dim_instruments&quot;
+    VARCHAR instrument_id FK &quot;to dim_instruments&quot;
+    TIMESTAMP snapshot_date
+    DECIMAL eps
+    DECIMAL market_cap
+    DECIMAL last_price
+    DECIMAL year_high
+    MORE more_columns &quot;14 more in the data dictionary&quot;
+  }
+  FCT_STOCK_NEWS {
+    VARCHAR news_id PK
+    VARCHAR tradingsymbol FK &quot;to dim_instruments&quot;
+    VARCHAR instrument_id FK &quot;to dim_instruments&quot;
+    TIMESTAMP snapshot_date
+    VARCHAR headline
+    VARCHAR published
+    VARCHAR url
+    VARCHAR news_source
+  }
+  FCT_STRATEGY_LEADERBOARD {
+    VARCHAR strategy_revision_id PK
+    VARCHAR strategy_id FK &quot;to dim_strategies&quot;
+    BIGINT revision
+    DECIMAL dev_sharpe
+    DECIMAL deflated_sharpe
+    DECIMAL pbo
+    DECIMAL holdout_sharpe
+    DECIMAL holdout_max_drawdown
+    MORE more_columns &quot;2 more in the data dictionary&quot;
+  }
+  FCT_STRATEGY_SIGNALS_DAILY {
+    VARCHAR signal_id PK
+    DECIMAL target_weight
+  }
+  RPT_RESEARCH_FUNNEL {
+    VARCHAR stage PK
+    BIGINT revisions
+    BIGINT passed
+    BIGINT failed
+    BIGINT warned
+  }</pre></div><div class="tools"></div></figure><figure class="dia" data-key="lineage" id="lineage"><figcaption><span class="tag">C · Lineage</span><h4>Model-level lineage, source to serving</h4><p>The <code>contains</code> and <code>feeds</code> edges of the knowledge graph, from each external source to the semantic layer and the serving tools.</p></figcaption><div class="canvas wide"><pre class="mermaid">%%{init: {&quot;flowchart&quot;: {&quot;htmlLabels&quot;: false, &quot;curve&quot;: &quot;basis&quot;}}}%%
+flowchart LR
+  subgraph SRC[&quot;External sources&quot;]
+    s_kite[&quot;kite&quot;]:::source
+    s_market_data[&quot;market_data&quot;]:::source
+    s_nse_bse[&quot;nse_bse&quot;]:::source
+    s_research_ledger[&quot;research_ledger&quot;]:::source
+    s_strategy_library[&quot;strategy_library&quot;]:::source
+  end
+  subgraph L_raw[&quot;Raw · landed&quot;]
+    kite_kite_candles[&quot;kite.kite_candles&quot;]:::raw
+    kite_kite_gtt_triggers[&quot;kite.kite_gtt_triggers&quot;]:::raw
+    kite_kite_holdings[&quot;kite.kite_holdings&quot;]:::raw
+    kite_kite_margins[&quot;kite.kite_margins&quot;]:::raw
+    kite_kite_mf_holdings[&quot;kite.kite_mf_holdings&quot;]:::raw
+    kite_kite_mf_orders[&quot;kite.kite_mf_orders&quot;]:::raw
+    kite_kite_mf_sips[&quot;kite.kite_mf_sips&quot;]:::raw
+    kite_kite_orders[&quot;kite.kite_orders&quot;]:::raw
+    kite_kite_positions[&quot;kite.kite_positions&quot;]:::raw
+    kite_kite_profile[&quot;kite.kite_profile&quot;]:::raw
+    kite_kite_trades[&quot;kite.kite_trades&quot;]:::raw
+    market_data_daily_bars[&quot;market_data.daily_bars&quot;]:::raw
+    market_data_index_bars[&quot;market_data.index_bars&quot;]:::raw
+    nse_bse_nse_bse_documents[&quot;nse_bse.nse_bse_documents&quot;]:::raw
+    nse_bse_nse_bse_market_movers[&quot;nse_bse.nse_bse_market_movers&quot;]:::raw
+    nse_bse_nse_bse_news[&quot;nse_bse.nse_bse_news&quot;]:::raw
+    nse_bse_nse_bse_stock_metrics[&quot;nse_bse.nse_bse_stock_metrics&quot;]:::raw
+    research_ledger_backtest_trials[&quot;research_ledger.backtest_trials&quot;]:::raw
+    research_ledger_market_regimes[&quot;research_ledger.market_regimes&quot;]:::raw
+    research_ledger_model_forecasts[&quot;research_ledger.model_forecasts&quot;]:::raw
+    research_ledger_signals[&quot;research_ledger.signals&quot;]:::raw
+    strategy_library_strategy_cards[&quot;strategy_library.strategy_cards&quot;]:::raw
+    strategy_library_strategy_registry[&quot;strategy_library.strategy_registry&quot;]:::raw
+  end
+  subgraph L_staging[&quot;Staging&quot;]
+    stg_kite__candles[&quot;stg_kite__candles&quot;]:::staging
+    stg_kite__gtt_triggers[&quot;stg_kite__gtt_triggers&quot;]:::staging
+    stg_kite__holdings[&quot;stg_kite__holdings&quot;]:::staging
+    stg_kite__margins[&quot;stg_kite__margins&quot;]:::staging
+    stg_kite__mf_holdings[&quot;stg_kite__mf_holdings&quot;]:::staging
+    stg_kite__mf_orders[&quot;stg_kite__mf_orders&quot;]:::staging
+    stg_kite__mf_sips[&quot;stg_kite__mf_sips&quot;]:::staging
+    stg_kite__orders[&quot;stg_kite__orders&quot;]:::staging
+    stg_kite__positions[&quot;stg_kite__positions&quot;]:::staging
+    stg_kite__profile[&quot;stg_kite__profile&quot;]:::staging
+    stg_kite__trades[&quot;stg_kite__trades&quot;]:::staging
+    stg_market_data__daily_bars[&quot;stg_market_data__daily_bars&quot;]:::staging
+    stg_market_data__index_bars[&quot;stg_market_data__index_bars&quot;]:::staging
+    stg_nse_bse__documents[&quot;stg_nse_bse__documents&quot;]:::staging
+    stg_nse_bse__market_movers[&quot;stg_nse_bse__market_movers&quot;]:::staging
+    stg_nse_bse__news[&quot;stg_nse_bse__news&quot;]:::staging
+    stg_nse_bse__stock_metrics[&quot;stg_nse_bse__stock_metrics&quot;]:::staging
+    stg_research_ledger__backtest_trials[&quot;stg_research_ledger__backtest_trials&quot;]:::staging
+    stg_research_ledger__market_regimes[&quot;stg_research_ledger__market_regimes&quot;]:::staging
+    stg_research_ledger__model_forecasts[&quot;stg_research_ledger__model_forecasts&quot;]:::staging
+    stg_research_ledger__signals[&quot;stg_research_ledger__signals&quot;]:::staging
+    stg_strategy_library__strategy_cards[&quot;stg_strategy_library__strategy_cards&quot;]:::staging
+    stg_strategy_library__strategy_registry[&quot;stg_strategy_library__strategy_registry&quot;]:::staging
+  end
+  subgraph L_intermediate[&quot;Intermediate&quot;]
+    int_bars__adjusted_returns[&quot;int_bars__adjusted_returns&quot;]:::intermediate
+    int_features__market_relative[&quot;int_features__market_relative&quot;]:::intermediate
+    int_features__technical[&quot;int_features__technical&quot;]:::intermediate
+    int_index__daily[&quot;int_index__daily&quot;]:::intermediate
+  end
+  subgraph L_mart[&quot;Marts&quot;]
+    dim_broker_accounts[&quot;dim_broker_accounts&quot;]:::mart
+    dim_instruments[&quot;dim_instruments&quot;]:::mart
+    dim_strategies[&quot;dim_strategies&quot;]:::mart
+    dim_trading_calendar[&quot;dim_trading_calendar&quot;]:::mart
+    fct_account_funds_daily[&quot;fct_account_funds_daily&quot;]:::mart
+    fct_backtest_trials[&quot;fct_backtest_trials&quot;]:::mart
+    fct_broker_orders[&quot;fct_broker_orders&quot;]:::mart
+    fct_broker_prices_daily[&quot;fct_broker_prices_daily&quot;]:::mart
+    fct_broker_trades[&quot;fct_broker_trades&quot;]:::mart
+    fct_daily_bars[&quot;fct_daily_bars&quot;]:::mart
+    fct_feature_store_daily[&quot;fct_feature_store_daily&quot;]:::mart
+    fct_gtt_triggers_daily[&quot;fct_gtt_triggers_daily&quot;]:::mart
+    fct_index_daily[&quot;fct_index_daily&quot;]:::mart
+    fct_market_movers_daily[&quot;fct_market_movers_daily&quot;]:::mart
+    fct_market_regimes_daily[&quot;fct_market_regimes_daily&quot;]:::mart
+    fct_market_state_daily[&quot;fct_market_state_daily&quot;]:::mart
+    fct_mf_holdings_daily[&quot;fct_mf_holdings_daily&quot;]:::mart
+    fct_mf_orders[&quot;fct_mf_orders&quot;]:::mart
+    fct_mf_sips_daily[&quot;fct_mf_sips_daily&quot;]:::mart
+    fct_model_forecasts_daily[&quot;fct_model_forecasts_daily&quot;]:::mart
+    fct_portfolio_holdings_daily[&quot;fct_portfolio_holdings_daily&quot;]:::mart
+    fct_portfolio_positions_daily[&quot;fct_portfolio_positions_daily&quot;]:::mart
+    fct_stock_fundamentals_daily[&quot;fct_stock_fundamentals_daily&quot;]:::mart
+    fct_stock_news[&quot;fct_stock_news&quot;]:::mart
+    fct_strategy_leaderboard[&quot;fct_strategy_leaderboard&quot;]:::mart
+    fct_strategy_signals_daily[&quot;fct_strategy_signals_daily&quot;]:::mart
+  end
+  subgraph L_report[&quot;Report boards&quot;]
+    rpt_research_funnel[&quot;rpt_research_funnel&quot;]:::report
+  end
+  s_kite --&gt; kite_kite_candles
+  s_kite --&gt; kite_kite_gtt_triggers
+  s_kite --&gt; kite_kite_holdings
+  s_kite --&gt; kite_kite_margins
+  s_kite --&gt; kite_kite_mf_holdings
+  s_kite --&gt; kite_kite_mf_orders
+  s_kite --&gt; kite_kite_mf_sips
+  s_kite --&gt; kite_kite_orders
+  s_kite --&gt; kite_kite_positions
+  s_kite --&gt; kite_kite_profile
+  s_kite --&gt; kite_kite_trades
+  s_market_data --&gt; market_data_daily_bars
+  s_market_data --&gt; market_data_index_bars
+  s_nse_bse --&gt; nse_bse_nse_bse_documents
+  s_nse_bse --&gt; nse_bse_nse_bse_market_movers
+  s_nse_bse --&gt; nse_bse_nse_bse_news
+  s_nse_bse --&gt; nse_bse_nse_bse_stock_metrics
+  s_research_ledger --&gt; research_ledger_backtest_trials
+  s_research_ledger --&gt; research_ledger_market_regimes
+  s_research_ledger --&gt; research_ledger_model_forecasts
+  s_research_ledger --&gt; research_ledger_signals
+  s_strategy_library --&gt; strategy_library_strategy_cards
+  s_strategy_library --&gt; strategy_library_strategy_registry
+  dim_instruments --&gt; fct_broker_orders
+  dim_instruments --&gt; fct_broker_trades
+  dim_instruments --&gt; fct_gtt_triggers_daily
+  dim_instruments --&gt; fct_market_movers_daily
+  dim_instruments --&gt; fct_portfolio_holdings_daily
+  dim_instruments --&gt; fct_portfolio_positions_daily
+  dim_instruments --&gt; fct_stock_fundamentals_daily
+  dim_instruments --&gt; fct_stock_news
+  fct_backtest_trials --&gt; fct_strategy_leaderboard
+  fct_backtest_trials --&gt; rpt_research_funnel
+  fct_daily_bars --&gt; fct_feature_store_daily
+  fct_daily_bars --&gt; fct_model_forecasts_daily
+  fct_index_daily --&gt; fct_market_state_daily
+  fct_market_state_daily --&gt; fct_market_regimes_daily
+  int_bars__adjusted_returns --&gt; fct_daily_bars
+  int_bars__adjusted_returns --&gt; int_features__market_relative
+  int_bars__adjusted_returns --&gt; int_features__technical
+  int_features__market_relative --&gt; fct_feature_store_daily
+  int_features__technical --&gt; fct_feature_store_daily
+  int_features__technical --&gt; int_features__market_relative
+  int_index__daily --&gt; fct_index_daily
+  int_index__daily --&gt; int_features__market_relative
+  stg_kite__candles --&gt; fct_broker_prices_daily
+  stg_kite__gtt_triggers --&gt; fct_gtt_triggers_daily
+  stg_kite__holdings --&gt; fct_portfolio_holdings_daily
+  stg_kite__margins --&gt; fct_account_funds_daily
+  stg_kite__mf_holdings --&gt; fct_mf_holdings_daily
+  stg_kite__mf_orders --&gt; fct_mf_orders
+  stg_kite__mf_sips --&gt; fct_mf_sips_daily
+  stg_kite__orders --&gt; fct_broker_orders
+  stg_kite__positions --&gt; fct_portfolio_positions_daily
+  stg_kite__profile --&gt; dim_broker_accounts
+  stg_kite__trades --&gt; fct_broker_trades
+  stg_market_data__daily_bars --&gt; dim_instruments
+  stg_market_data__daily_bars --&gt; int_bars__adjusted_returns
+  stg_market_data__index_bars --&gt; dim_trading_calendar
+  stg_market_data__index_bars --&gt; int_index__daily
+  stg_nse_bse__market_movers --&gt; fct_market_movers_daily
+  stg_nse_bse__news --&gt; fct_stock_news
+  stg_nse_bse__stock_metrics --&gt; fct_stock_fundamentals_daily
+  stg_research_ledger__backtest_trials --&gt; dim_strategies
+  stg_research_ledger__backtest_trials --&gt; fct_backtest_trials
+  stg_research_ledger__market_regimes --&gt; fct_market_regimes_daily
+  stg_research_ledger__model_forecasts --&gt; fct_model_forecasts_daily
+  stg_research_ledger__signals --&gt; fct_strategy_signals_daily
+  stg_strategy_library__strategy_cards --&gt; dim_strategies
+  stg_strategy_library__strategy_registry --&gt; dim_strategies
+  stg_strategy_library__strategy_registry --&gt; fct_backtest_trials
+  kite_kite_candles --&gt; stg_kite__candles
+  kite_kite_gtt_triggers --&gt; stg_kite__gtt_triggers
+  kite_kite_holdings --&gt; stg_kite__holdings
+  kite_kite_margins --&gt; stg_kite__margins
+  kite_kite_mf_holdings --&gt; stg_kite__mf_holdings
+  kite_kite_mf_orders --&gt; stg_kite__mf_orders
+  kite_kite_mf_sips --&gt; stg_kite__mf_sips
+  kite_kite_orders --&gt; stg_kite__orders
+  kite_kite_positions --&gt; stg_kite__positions
+  kite_kite_profile --&gt; stg_kite__profile
+  kite_kite_trades --&gt; stg_kite__trades
+  market_data_daily_bars --&gt; stg_market_data__daily_bars
+  market_data_index_bars --&gt; stg_market_data__index_bars
+  nse_bse_nse_bse_documents --&gt; stg_nse_bse__documents
+  nse_bse_nse_bse_market_movers --&gt; stg_nse_bse__market_movers
+  nse_bse_nse_bse_news --&gt; stg_nse_bse__news
+  nse_bse_nse_bse_stock_metrics --&gt; stg_nse_bse__stock_metrics
+  research_ledger_backtest_trials --&gt; stg_research_ledger__backtest_trials
+  research_ledger_market_regimes --&gt; stg_research_ledger__market_regimes
+  research_ledger_model_forecasts --&gt; stg_research_ledger__model_forecasts
+  research_ledger_signals --&gt; stg_research_ledger__signals
+  strategy_library_strategy_cards --&gt; stg_strategy_library__strategy_cards
+  strategy_library_strategy_registry --&gt; stg_strategy_library__strategy_registry
+  subgraph SEM[&quot;Semantic and serving&quot;]
+    mf[&quot;MetricFlow&lt;br/&gt;69 metrics&quot;]:::semantic
+    cubes[&quot;Wren MDL&lt;br/&gt;29 models · 29 joins · 19 cubes&quot;]:::semantic
+    ev[&quot;Evidence site&lt;br/&gt;71 dashboard exposures&quot;]:::serve
+    ask[&quot;Ask the data&quot;]:::serve
+    om[&quot;OpenMetadata catalogue&quot;]:::serve
+  end
+  L_mart --&gt; mf
+  L_mart --&gt; cubes
+  L_mart -.-&gt; om
+  L_report --&gt; ev
+  mf --&gt; ev
+  cubes --&gt; ask
+  classDef source fill:#475569,stroke:#475569,color:#ffffff
+  classDef raw fill:#8A6A1C,stroke:#8A6A1C,color:#ffffff
+  classDef staging fill:#1F6F8B,stroke:#1F6F8B,color:#ffffff
+  classDef intermediate fill:#2F7D5B,stroke:#2F7D5B,color:#ffffff
+  classDef mart fill:#243B6B,stroke:#243B6B,color:#ffffff
+  classDef report fill:#3E4A8A,stroke:#3E4A8A,color:#ffffff
+  classDef semantic fill:#7A3E8E,stroke:#7A3E8E,color:#ffffff
+  classDef serve fill:#0F766E,stroke:#0F766E,color:#ffffff
+  classDef util fill:#64748B,stroke:#64748B,color:#ffffff</pre></div><div class="tools"></div></figure><div class="explorer" id="explorer"><div class="phase-head"><h3>Column lineage</h3><p>Not traced yet. Lineage is read from the compiled dbt SQL and the warehouse's column types, and this page was built where neither was available. Run the project's pipeline, then <code>pf blueprint build trading trading-india</code>.</p></div></div><div class="tablebox" data-table="dictionary" id="dictionary"><div class="head"><div><h3>Data dictionary: models served to Wren</h3><p>233 columns with type, key, semantic role and description.</p></div><div><input type="search" data-filter="dictionary" placeholder="Filter rows" aria-label="Filter Data dictionary: models served to Wren"> <button type="button" data-copy-table="dictionary">Copy as table</button> <span class="status" role="status"></span></div></div><div class="scroll"><table><thead><tr><th>Model</th><th>Column</th><th>Type</th><th>Key</th><th>Role</th><th>Description</th></tr></thead><tbody><tr><td>dim_broker_accounts</td><td>account_ref</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>dim_broker_accounts</td><td>broker</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>dim_broker_accounts</td><td>has_fno_product</td><td>BOOLEAN</td><td></td><td>flag</td><td></td></tr>
+<tr><td>dim_broker_accounts</td><td>as_of_date</td><td>DATE</td><td></td><td>reference_date</td><td></td></tr>
+<tr><td>dim_exchanges</td><td>exchange_code</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>dim_instruments</td><td>instrument_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>dim_instruments</td><td>sector</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>dim_instruments</td><td>exchange_code</td><td>VARCHAR</td><td>FK → dim_exchanges.exchange_code</td><td>foreign_key</td><td></td></tr>
+<tr><td>dim_market_indices</td><td>index_code</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>dim_strategies</td><td>strategy_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>dim_strategies</td><td>research_status</td><td>VARCHAR</td><td></td><td></td><td></td></tr>
+<tr><td>dim_trading_calendar</td><td>trade_date</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>dim_trading_calendar</td><td>session_index</td><td>BIGINT</td><td></td><td>ordinal</td><td></td></tr>
+<tr><td>dim_trading_calendar</td><td>is_month_end_session</td><td>BOOLEAN</td><td></td><td>flag</td><td></td></tr>
+<tr><td>dim_trading_calendar</td><td>is_week_end_session</td><td>BOOLEAN</td><td></td><td>flag</td><td></td></tr>
+<tr><td>dim_trading_calendar</td><td>days_since_prior_session</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr>
+<tr><td>fct_account_funds_daily</td><td>funds_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>fct_account_funds_daily</td><td>account_ref</td><td>VARCHAR</td><td>FK → dim_broker_accounts.account_ref</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_account_funds_daily</td><td>snapshot_date</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>fct_account_funds_daily</td><td>segment</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_account_funds_daily</td><td>net</td><td>DECIMAL</td><td></td><td>money_amount</td><td></td></tr>
+<tr><td>fct_account_funds_daily</td><td>available_cash</td><td>DECIMAL</td><td></td><td>money_amount</td><td></td></tr>
+<tr><td>fct_backtest_trials</td><td>trial_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>fct_backtest_trials</td><td>strategy_id</td><td>VARCHAR</td><td>FK → dim_strategies.strategy_id</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_backtest_trials</td><td>deflated_sharpe</td><td>VARCHAR</td><td></td><td></td><td></td></tr>
+<tr><td>fct_backtest_trials</td><td>pbo</td><td>VARCHAR</td><td></td><td></td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>order_key</td><td>VARCHAR</td><td>PK</td><td>surrogate_key</td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>order_id</td><td>VARCHAR</td><td></td><td>natural_key</td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>account_ref</td><td>VARCHAR</td><td>FK → dim_broker_accounts.account_ref</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>order_date</td><td>DATE</td><td></td><td>reference_date</td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>order_timestamp</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>tradingsymbol</td><td>VARCHAR</td><td>FK → dim_instruments.instrument_id</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>exchange_code</td><td>VARCHAR</td><td>FK → dim_exchanges.exchange_code</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>status</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>transaction_type</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>quantity</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>filled_quantity</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>price</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>average_price</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>filled_value</td><td>DECIMAL</td><td></td><td>money_amount</td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>is_complete</td><td>BOOLEAN</td><td></td><td>flag</td><td></td></tr>
+<tr><td>fct_broker_orders</td><td>in_research_universe</td><td>BOOLEAN</td><td></td><td>flag</td><td></td></tr>
+<tr><td>fct_broker_prices_daily</td><td>candle_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>fct_broker_prices_daily</td><td>tradingsymbol</td><td>VARCHAR</td><td>FK → dim_instruments.instrument_id</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_broker_prices_daily</td><td>trade_date</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>fct_broker_prices_daily</td><td>close_price</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_broker_prices_daily</td><td>log_ret_1d</td><td>DECIMAL</td><td></td><td>return_fraction</td><td></td></tr>
+<tr><td>fct_broker_trades</td><td>trade_key</td><td>VARCHAR</td><td>PK</td><td>surrogate_key</td><td></td></tr>
+<tr><td>fct_broker_trades</td><td>trade_id</td><td>VARCHAR</td><td></td><td>natural_key</td><td></td></tr>
+<tr><td>fct_broker_trades</td><td>order_key</td><td>VARCHAR</td><td>FK → fct_broker_orders.order_key</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_broker_trades</td><td>account_ref</td><td>VARCHAR</td><td>FK → dim_broker_accounts.account_ref</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_broker_trades</td><td>trade_date</td><td>DATE</td><td></td><td>reference_date</td><td></td></tr>
+<tr><td>fct_broker_trades</td><td>fill_timestamp</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>fct_broker_trades</td><td>tradingsymbol</td><td>VARCHAR</td><td>FK → dim_instruments.instrument_id</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_broker_trades</td><td>transaction_type</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_broker_trades</td><td>quantity</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr>
+<tr><td>fct_broker_trades</td><td>average_price</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_broker_trades</td><td>trade_value</td><td>DECIMAL</td><td></td><td>money_amount</td><td></td></tr>
+<tr><td>fct_broker_trades</td><td>in_research_universe</td><td>BOOLEAN</td><td></td><td>flag</td><td></td></tr>
+<tr><td>fct_daily_bars</td><td>bar_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>fct_daily_bars</td><td>instrument_id</td><td>VARCHAR</td><td>FK → dim_instruments.instrument_id</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_daily_bars</td><td>trade_date</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>fct_daily_bars</td><td>close_price</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_daily_bars</td><td>adj_close_price</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_daily_bars</td><td>volume</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr>
+<tr><td>fct_daily_bars</td><td>ret_1d</td><td>DECIMAL</td><td></td><td>return_fraction</td><td></td></tr>
+<tr><td>fct_daily_bars</td><td>log_ret_1d</td><td>DECIMAL</td><td></td><td>return_fraction</td><td></td></tr>
+<tr><td>fct_feature_store_daily</td><td>feature_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>fct_feature_store_daily</td><td>instrument_id</td><td>VARCHAR</td><td>FK → dim_instruments.instrument_id</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_feature_store_daily</td><td>trade_date</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>fct_feature_store_daily</td><td>ret_1d</td><td>DECIMAL</td><td></td><td>return_fraction</td><td>Close-to-close return</td></tr>
+<tr><td>fct_feature_store_daily</td><td>ret_5d</td><td>DECIMAL</td><td></td><td>return_fraction</td><td>5-session return</td></tr>
+<tr><td>fct_feature_store_daily</td><td>ret_21d</td><td>DECIMAL</td><td></td><td>return_fraction</td><td>21-session return</td></tr>
+<tr><td>fct_feature_store_daily</td><td>ret_63d</td><td>DECIMAL</td><td></td><td>return_fraction</td><td>63-session return</td></tr>
+<tr><td>fct_feature_store_daily</td><td>ret_126d</td><td>DECIMAL</td><td></td><td>return_fraction</td><td>126-session return</td></tr>
+<tr><td>fct_feature_store_daily</td><td>ret_252d</td><td>DECIMAL</td><td></td><td>return_fraction</td><td>252-session return</td></tr>
+<tr><td>fct_feature_store_daily</td><td>mom_12_1</td><td>DECIMAL</td><td></td><td>return_fraction</td><td>Return from t-252 to t-21 (Jegadeesh-Titman)</td></tr>
+<tr><td>fct_feature_store_daily</td><td>vol_21</td><td>DECIMAL</td><td></td><td>ratio_statistic</td><td>21-session stdev of log returns</td></tr>
+<tr><td>fct_feature_store_daily</td><td>vol_63</td><td>DECIMAL</td><td></td><td>ratio_statistic</td><td>63-session stdev of log returns</td></tr>
+<tr><td>fct_feature_store_daily</td><td>parkinson_vol_21</td><td>DECIMAL</td><td></td><td>ratio_statistic</td><td>Parkinson high-low volatility</td></tr>
+<tr><td>fct_feature_store_daily</td><td>atr_14_pct</td><td>DECIMAL</td><td></td><td>ratio_statistic</td><td>14-session average true range / close</td></tr>
+<tr><td>fct_feature_store_daily</td><td>rsi_14</td><td>DECIMAL</td><td></td><td>ratio_statistic</td><td>Cutler&#x27;s 14-session RSI (0-100)</td></tr>
+<tr><td>fct_feature_store_daily</td><td>bb_z_20</td><td>DECIMAL</td><td></td><td>ratio_statistic</td><td>Bollinger z-score over 20 sessions</td></tr>
+<tr><td>fct_feature_store_daily</td><td>ppo_12_26</td><td>DECIMAL</td><td></td><td>ratio_statistic</td><td>12/26-session moving-average oscillator</td></tr>
+<tr><td>fct_feature_store_daily</td><td>dist_52w_high</td><td>DECIMAL</td><td></td><td>return_fraction</td><td>Close / 252-session high - 1 (George-Hwang)</td></tr>
+<tr><td>fct_feature_store_daily</td><td>volume_z_21</td><td>DECIMAL</td><td></td><td>ratio_statistic</td><td>Volume z-score over 21 sessions</td></tr>
+<tr><td>fct_feature_store_daily</td><td>ma_50_gap</td><td>DECIMAL</td><td></td><td>return_fraction</td><td>Close / 50-session average - 1</td></tr>
+<tr><td>fct_feature_store_daily</td><td>ma_200_gap</td><td>DECIMAL</td><td></td><td>return_fraction</td><td>Close / 200-session average - 1</td></tr>
+<tr><td>fct_feature_store_daily</td><td>beta_60</td><td>DECIMAL</td><td></td><td>ratio_statistic</td><td>60-session beta to NIFTY 50</td></tr>
+<tr><td>fct_feature_store_daily</td><td>rel_strength_63</td><td>DECIMAL</td><td></td><td>return_fraction</td><td>63-session return minus NIFTY 50&#x27;s</td></tr>
+<tr><td>fct_feature_store_daily</td><td>xs_rank_mom_12_1</td><td>DECIMAL</td><td></td><td>probability</td><td>Cross-sectional percentile of mom_12_1</td></tr>
+<tr><td>fct_feature_store_daily</td><td>xs_rank_vol_63</td><td>DECIMAL</td><td></td><td>probability</td><td>Cross-sectional percentile of vol_63</td></tr>
+<tr><td>fct_gtt_triggers_daily</td><td>gtt_key</td><td>VARCHAR</td><td>PK</td><td>surrogate_key</td><td></td></tr>
+<tr><td>fct_gtt_triggers_daily</td><td>gtt_id</td><td>VARCHAR</td><td></td><td>natural_key</td><td></td></tr>
+<tr><td>fct_gtt_triggers_daily</td><td>account_ref</td><td>VARCHAR</td><td>FK → dim_broker_accounts.account_ref</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_gtt_triggers_daily</td><td>snapshot_date</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>fct_gtt_triggers_daily</td><td>tradingsymbol</td><td>VARCHAR</td><td>FK → dim_instruments.instrument_id</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_gtt_triggers_daily</td><td>exchange_code</td><td>VARCHAR</td><td>FK → dim_exchanges.exchange_code</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_gtt_triggers_daily</td><td>status</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_gtt_triggers_daily</td><td>last_price</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_gtt_triggers_daily</td><td>leg_quantity</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr>
+<tr><td>fct_gtt_triggers_daily</td><td>in_research_universe</td><td>BOOLEAN</td><td></td><td>flag</td><td></td></tr>
+<tr><td>fct_index_daily</td><td>index_bar_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>fct_index_daily</td><td>close_level</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_market_movers_daily</td><td>mover_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>fct_market_movers_daily</td><td>snapshot_date</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>fct_market_movers_daily</td><td>tool</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_market_movers_daily</td><td>list_name</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_market_movers_daily</td><td>rank</td><td>BIGINT</td><td></td><td>ordinal</td><td></td></tr>
+<tr><td>fct_market_movers_daily</td><td>tradingsymbol</td><td>VARCHAR</td><td>FK → dim_instruments.instrument_id</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_market_movers_daily</td><td>instrument_id</td><td>VARCHAR</td><td>FK → dim_instruments.instrument_id</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_market_movers_daily</td><td>company_name</td><td>VARCHAR</td><td></td><td>free_text</td><td></td></tr>
+<tr><td>fct_market_movers_daily</td><td>last_price</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_market_movers_daily</td><td>percent_change</td><td>DECIMAL</td><td></td><td>return_fraction</td><td></td></tr>
+<tr><td>fct_market_movers_daily</td><td>volume</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr>
+<tr><td>fct_market_movers_daily</td><td>year_high</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_market_movers_daily</td><td>year_low</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_market_movers_daily</td><td>exchange_code</td><td>VARCHAR</td><td>FK → dim_exchanges.exchange_code</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_market_movers_daily</td><td>in_research_universe</td><td>BOOLEAN</td><td></td><td>flag</td><td></td></tr>
+<tr><td>fct_market_regimes_daily</td><td>regime_id</td><td>VARCHAR</td><td>PK</td><td></td><td></td></tr>
+<tr><td>fct_market_state_daily</td><td>market_state_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>fct_market_state_daily</td><td>index_code</td><td>VARCHAR</td><td></td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_market_state_daily</td><td>trade_date</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>fct_market_state_daily</td><td>close_level</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_market_state_daily</td><td>vol_21_annualized</td><td>DECIMAL</td><td></td><td>ratio_statistic</td><td></td></tr>
+<tr><td>fct_market_state_daily</td><td>vol_percentile_1y</td><td>DECIMAL</td><td></td><td>rate_fraction</td><td></td></tr>
+<tr><td>fct_market_state_daily</td><td>trend_state</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_market_state_daily</td><td>volatility_state</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_mf_holdings_daily</td><td>holding_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>fct_mf_holdings_daily</td><td>account_ref</td><td>VARCHAR</td><td>FK → dim_broker_accounts.account_ref</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_mf_holdings_daily</td><td>snapshot_date</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>fct_mf_holdings_daily</td><td>isin</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_mf_holdings_daily</td><td>fund</td><td>VARCHAR</td><td></td><td>free_text</td><td></td></tr>
+<tr><td>fct_mf_holdings_daily</td><td>units</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr>
+<tr><td>fct_mf_holdings_daily</td><td>average_price</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_mf_holdings_daily</td><td>last_price</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_mf_holdings_daily</td><td>market_value</td><td>DECIMAL</td><td></td><td>money_amount</td><td></td></tr>
+<tr><td>fct_mf_holdings_daily</td><td>cost_value</td><td>DECIMAL</td><td></td><td>money_amount</td><td></td></tr>
+<tr><td>fct_mf_holdings_daily</td><td>unrealised_pnl</td><td>DECIMAL</td><td></td><td>money_amount</td><td></td></tr>
+<tr><td>fct_mf_holdings_daily</td><td>reported_pnl</td><td>DECIMAL</td><td></td><td>money_amount</td><td></td></tr>
+<tr><td>fct_mf_holdings_daily</td><td>return_on_cost</td><td>DECIMAL</td><td></td><td>return_fraction</td><td></td></tr>
+<tr><td>fct_mf_orders</td><td>order_key</td><td>VARCHAR</td><td>PK</td><td>surrogate_key</td><td></td></tr>
+<tr><td>fct_mf_orders</td><td>order_id</td><td>VARCHAR</td><td></td><td>natural_key</td><td></td></tr>
+<tr><td>fct_mf_orders</td><td>account_ref</td><td>VARCHAR</td><td>FK → dim_broker_accounts.account_ref</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_mf_orders</td><td>order_date</td><td>DATE</td><td></td><td>reference_date</td><td></td></tr>
+<tr><td>fct_mf_orders</td><td>fund</td><td>VARCHAR</td><td></td><td>free_text</td><td></td></tr>
+<tr><td>fct_mf_orders</td><td>status</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_mf_orders</td><td>transaction_type</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_mf_orders</td><td>units</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr>
+<tr><td>fct_mf_orders</td><td>amount</td><td>DECIMAL</td><td></td><td>money_amount</td><td></td></tr>
+<tr><td>fct_mf_orders</td><td>average_price</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_mf_orders</td><td>is_complete</td><td>BOOLEAN</td><td></td><td>flag</td><td></td></tr>
+<tr><td>fct_mf_sips_daily</td><td>sip_key</td><td>VARCHAR</td><td>PK</td><td>surrogate_key</td><td></td></tr>
+<tr><td>fct_mf_sips_daily</td><td>sip_id</td><td>VARCHAR</td><td></td><td>natural_key</td><td></td></tr>
+<tr><td>fct_mf_sips_daily</td><td>account_ref</td><td>VARCHAR</td><td>FK → dim_broker_accounts.account_ref</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_mf_sips_daily</td><td>snapshot_date</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>fct_mf_sips_daily</td><td>fund</td><td>VARCHAR</td><td></td><td>free_text</td><td></td></tr>
+<tr><td>fct_mf_sips_daily</td><td>status</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_mf_sips_daily</td><td>frequency</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_mf_sips_daily</td><td>instalment_amount</td><td>DECIMAL</td><td></td><td>money_amount</td><td></td></tr>
+<tr><td>fct_mf_sips_daily</td><td>completed_instalments</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr>
+<tr><td>fct_mf_sips_daily</td><td>next_instalment</td><td>DATE</td><td></td><td>reference_date</td><td></td></tr>
+<tr><td>fct_mf_sips_daily</td><td>is_active</td><td>BOOLEAN</td><td></td><td>flag</td><td></td></tr>
+<tr><td>fct_model_forecasts_daily</td><td>forecast_id</td><td>VARCHAR</td><td>PK</td><td></td><td></td></tr>
+<tr><td>fct_model_forecasts_daily</td><td>prob_up</td><td>DECIMAL</td><td></td><td>probability</td><td></td></tr>
+<tr><td>fct_portfolio_holdings_daily</td><td>holding_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>fct_portfolio_holdings_daily</td><td>account_ref</td><td>VARCHAR</td><td>FK → dim_broker_accounts.account_ref</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_portfolio_holdings_daily</td><td>snapshot_date</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>fct_portfolio_holdings_daily</td><td>tradingsymbol</td><td>VARCHAR</td><td>FK → dim_instruments.instrument_id</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_portfolio_holdings_daily</td><td>quantity</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr>
+<tr><td>fct_portfolio_holdings_daily</td><td>average_price</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_portfolio_holdings_daily</td><td>last_price</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_portfolio_holdings_daily</td><td>market_value</td><td>DECIMAL</td><td></td><td>money_amount</td><td></td></tr>
+<tr><td>fct_portfolio_holdings_daily</td><td>cost_value</td><td>DECIMAL</td><td></td><td>money_amount</td><td></td></tr>
+<tr><td>fct_portfolio_holdings_daily</td><td>unrealised_pnl</td><td>DECIMAL</td><td></td><td>money_amount</td><td></td></tr>
+<tr><td>fct_portfolio_holdings_daily</td><td>return_on_cost</td><td>DECIMAL</td><td></td><td>return_fraction</td><td></td></tr>
+<tr><td>fct_portfolio_holdings_daily</td><td>day_change_fraction</td><td>DECIMAL</td><td></td><td>return_fraction</td><td></td></tr>
+<tr><td>fct_portfolio_holdings_daily</td><td>portfolio_weight</td><td>DECIMAL</td><td></td><td>weight</td><td></td></tr>
+<tr><td>fct_portfolio_holdings_daily</td><td>sector</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_portfolio_holdings_daily</td><td>in_research_universe</td><td>BOOLEAN</td><td></td><td>flag</td><td></td></tr>
+<tr><td>fct_portfolio_positions_daily</td><td>position_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>fct_portfolio_positions_daily</td><td>account_ref</td><td>VARCHAR</td><td>FK → dim_broker_accounts.account_ref</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_portfolio_positions_daily</td><td>snapshot_date</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>fct_portfolio_positions_daily</td><td>quantity</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr>
+<tr><td>fct_portfolio_positions_daily</td><td>pnl</td><td>DECIMAL</td><td></td><td>money_amount</td><td></td></tr>
+<tr><td>fct_portfolio_positions_daily</td><td>in_research_universe</td><td>BOOLEAN</td><td></td><td>flag</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>fundamentals_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>snapshot_date</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>tradingsymbol</td><td>VARCHAR</td><td>FK → dim_instruments.instrument_id</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>instrument_id</td><td>VARCHAR</td><td>FK → dim_instruments.instrument_id</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>company_name</td><td>VARCHAR</td><td></td><td>free_text</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>industry</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>desk_sector</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>sector_source</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>in_research_universe</td><td>BOOLEAN</td><td></td><td>flag</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>pe_ratio</td><td>DECIMAL</td><td></td><td>ratio_statistic</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>pb_ratio</td><td>DECIMAL</td><td></td><td>ratio_statistic</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>dividend_yield</td><td>DECIMAL</td><td></td><td>rate_fraction</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>roe</td><td>DECIMAL</td><td></td><td>rate_fraction</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>eps</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>market_cap</td><td>DECIMAL</td><td></td><td>money_amount</td><td>As IndianAPI reports it (INR crore).</td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>last_price</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>year_high</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>year_low</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>target_price</td><td>DECIMAL</td><td></td><td>unit_price</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>target_upside</td><td>DECIMAL</td><td></td><td>return_fraction</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>pe_ratio_key</td><td>VARCHAR</td><td></td><td>free_text</td><td></td></tr>
+<tr><td>fct_stock_fundamentals_daily</td><td>dividend_yield_key</td><td>VARCHAR</td><td></td><td>free_text</td><td></td></tr>
+<tr><td>fct_stock_news</td><td>news_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>fct_stock_news</td><td>snapshot_date</td><td>TIMESTAMP</td><td></td><td>event_time</td><td></td></tr>
+<tr><td>fct_stock_news</td><td>tradingsymbol</td><td>VARCHAR</td><td>FK → dim_instruments.instrument_id</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_stock_news</td><td>instrument_id</td><td>VARCHAR</td><td>FK → dim_instruments.instrument_id</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_stock_news</td><td>headline</td><td>VARCHAR</td><td></td><td>free_text</td><td></td></tr>
+<tr><td>fct_stock_news</td><td>published</td><td>VARCHAR</td><td></td><td>free_text</td><td></td></tr>
+<tr><td>fct_stock_news</td><td>url</td><td>VARCHAR</td><td></td><td>free_text</td><td></td></tr>
+<tr><td>fct_stock_news</td><td>news_source</td><td>VARCHAR</td><td></td><td>free_text</td><td></td></tr>
+<tr><td>fct_strategy_leaderboard</td><td>strategy_revision_id</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>fct_strategy_leaderboard</td><td>strategy_id</td><td>VARCHAR</td><td>FK → dim_strategies.strategy_id</td><td>foreign_key</td><td></td></tr>
+<tr><td>fct_strategy_leaderboard</td><td>revision</td><td>BIGINT</td><td></td><td>ordinal</td><td></td></tr>
+<tr><td>fct_strategy_leaderboard</td><td>dev_sharpe</td><td>DECIMAL</td><td></td><td>ratio_statistic</td><td></td></tr>
+<tr><td>fct_strategy_leaderboard</td><td>deflated_sharpe</td><td>DECIMAL</td><td></td><td>probability</td><td></td></tr>
+<tr><td>fct_strategy_leaderboard</td><td>pbo</td><td>DECIMAL</td><td></td><td>probability</td><td></td></tr>
+<tr><td>fct_strategy_leaderboard</td><td>holdout_sharpe</td><td>DECIMAL</td><td></td><td>ratio_statistic</td><td></td></tr>
+<tr><td>fct_strategy_leaderboard</td><td>holdout_max_drawdown</td><td>DECIMAL</td><td></td><td>rate_fraction</td><td></td></tr>
+<tr><td>fct_strategy_leaderboard</td><td>holdout_cagr</td><td>DECIMAL</td><td></td><td>return_fraction</td><td></td></tr>
+<tr><td>fct_strategy_leaderboard</td><td>outcome</td><td>VARCHAR</td><td></td><td>status_enum</td><td></td></tr>
+<tr><td>fct_strategy_signals_daily</td><td>signal_id</td><td>VARCHAR</td><td>PK</td><td></td><td></td></tr>
+<tr><td>fct_strategy_signals_daily</td><td>target_weight</td><td>DECIMAL</td><td></td><td>weight</td><td></td></tr>
+<tr><td>rpt_research_funnel</td><td>stage</td><td>VARCHAR</td><td>PK</td><td>natural_key</td><td></td></tr>
+<tr><td>rpt_research_funnel</td><td>revisions</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr>
+<tr><td>rpt_research_funnel</td><td>passed</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr>
+<tr><td>rpt_research_funnel</td><td>failed</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr>
+<tr><td>rpt_research_funnel</td><td>warned</td><td>BIGINT</td><td></td><td>quantity</td><td></td></tr></tbody></table></div></div></section><section class="phase" id="application"><div class="phase-head"><span class="ph">Phase C · Application architecture</span><h2>How the tools connect</h2></div><figure class="dia" data-key="application"><figcaption><span class="tag">C · Applications</span><h4>Tool landscape, end to end</h4></figcaption><div class="canvas wide"><pre class="mermaid">%%{init: {&quot;flowchart&quot;: {&quot;htmlLabels&quot;: false, &quot;curve&quot;: &quot;basis&quot;}}}%%
+flowchart LR
+  subgraph S[&quot;Sources&quot;]
+    s_kite[&quot;kite&quot;]:::source
+    s_market_data[&quot;market_data&quot;]:::source
+    s_nse_bse[&quot;nse_bse&quot;]:::source
+    s_research_ledger[&quot;research_ledger&quot;]:::source
+    s_strategy_library[&quot;strategy_library&quot;]:::source
+  end
+  subgraph ING[&quot;Ingestion · dlt Core&quot;]
+    d1[&quot;dlt sources&lt;br/&gt;trading_india.sources&quot;]:::raw
+  end
+  subgraph WH[&quot;Warehouse · DuckDB&quot;]
+    w1[(&quot;data/trading_india.duckdb&quot;)]:::mart
+  end
+  subgraph TR[&quot;Transformation&quot;]
+    t1[&quot;dbt project&lt;br/&gt;57 models · 149 tests&quot;]:::mart
+  end
+  subgraph SEM[&quot;Semantic layer&quot;]
+    m1[&quot;MetricFlow&lt;br/&gt;69 metrics&quot;]:::semantic
+    k1[&quot;pf kg build&lt;br/&gt;kg/graph.json&quot;]:::semantic
+    k3[&quot;OKF bundle&lt;br/&gt;okf/&quot;]:::semantic
+  end
+  subgraph SRV[&quot;Serving&quot;]
+    e1[&quot;pf report build&lt;br/&gt;Evidence site&quot;]:::serve
+  end
+  subgraph ORC[&quot;Orchestration&quot;]
+    g1[&quot;Dagster code location&lt;br/&gt;trading__trading-india&quot;]:::ctl
+  end
+  s_kite --&gt; d1
+  s_market_data --&gt; d1
+  s_nse_bse --&gt; d1
+  s_research_ledger --&gt; d1
+  s_strategy_library --&gt; d1
+  d1 --&gt; w1
+  t1 &lt;--&gt; w1
+  t1 --&gt; m1
+  t1 --&gt; k1
+  g1 -.-&gt; d1
+  g1 -.-&gt; t1
+  k1 --&gt; k3
+  m1 --&gt; e1
+  w1 --&gt; e1
+  g1 -.-&gt; e1
+  classDef source fill:#475569,stroke:#475569,color:#ffffff
+  classDef raw fill:#8A6A1C,stroke:#8A6A1C,color:#ffffff
+  classDef mart fill:#243B6B,stroke:#243B6B,color:#ffffff
+  classDef semantic fill:#7A3E8E,stroke:#7A3E8E,color:#ffffff
+  classDef serve fill:#0F766E,stroke:#0F766E,color:#ffffff
+  classDef ctl fill:#9F3A38,stroke:#9F3A38,color:#ffffff
+</pre></div><div class="tools"></div></figure><div class="tablebox" data-table="interfaces"><div class="head"><div><h3>Interface catalogue</h3><p>8 interfaces, with protocol and trigger.</p></div><div><button type="button" data-copy-table="interfaces">Copy as table</button> <span class="status" role="status"></span></div></div><div class="scroll"><table><thead><tr><th>Id</th><th>From</th><th>To</th><th>Protocol</th><th>Trigger</th></tr></thead><tbody><tr><td>I-01</td><td>kite</td><td>dlt</td><td>HTTPS</td><td>Dagster asset</td></tr>
+<tr><td>I-02</td><td>market_data</td><td>dlt</td><td>HTTPS</td><td>Dagster asset</td></tr>
+<tr><td>I-03</td><td>nse_bse</td><td>dlt</td><td>HTTPS</td><td>Dagster asset</td></tr>
+<tr><td>I-04</td><td>research_ledger</td><td>dlt</td><td>HTTPS</td><td>Dagster asset</td></tr>
+<tr><td>I-05</td><td>strategy_library</td><td>dlt</td><td>HTTPS</td><td>Dagster asset</td></tr>
+<tr><td>I-06</td><td>dlt</td><td>DuckDB raw datasets</td><td>dlt destination</td><td>per load</td></tr>
+<tr><td>I-07</td><td>dbt</td><td>DuckDB</td><td>SQL</td><td>Dagster dbt assets</td></tr>
+<tr><td>I-08</td><td>dbt manifest</td><td>pf kg build</td><td>manifest + YAML meta</td><td>bootstrap, catalog</td></tr></tbody></table></div></div></section><section class="phase" id="technology"><div class="phase-head"><span class="ph">Phase D · Technology architecture</span><h2>Where it runs</h2></div><figure class="dia" data-key="technology"><figcaption><span class="tag">D · Deployment</span><h4>Processes, ports and stores</h4></figcaption><div class="canvas"><pre class="mermaid">%%{init: {&quot;flowchart&quot;: {&quot;htmlLabels&quot;: false, &quot;curve&quot;: &quot;basis&quot;}}}%%
+flowchart TB
+  subgraph DEV[&quot;Developer workstation&quot;]
+    cc[&quot;Claude Code session&lt;br/&gt;pf MCP server · hooks&quot;]
+    cli[&quot;pf CLI · uv venv&quot;]
+    ddev[&quot;dagster dev&lt;br/&gt;local SQLite instance&quot;]
+    duck[(&quot;data/trading_india.duckdb&quot;)]
+  end
+  subgraph STACK[&quot;pf_stack container&quot;]
+    ngx[&quot;nginx :8080&quot;]
+    dw[&quot;dagster-webserver :3000&lt;br/&gt;+ dagster-daemon&quot;]
+    cs[&quot;code server&lt;br/&gt;trading__trading-india&quot;]
+  end
+  subgraph DATA[&quot;Stateful containers&quot;]
+    pg[(&quot;Postgres :5432&quot;)]
+  end
+  subgraph CLOUD[&quot;External services&quot;]
+    gh[&quot;GitHub · Actions&quot;]
+    mkt[&quot;Source APIs&quot;]
+  end
+  ngx --&gt; dw
+  dw --&gt; cs
+  dw --&gt; pg
+  cs --&gt; duck
+  cs --&gt; mkt
+  ddev --&gt; duck
+  cc --&gt; cli
+  cli --&gt; duck
+  cli --&gt; gh
+</pre></div><div class="tools"></div></figure></section><section class="phase" id="orchestration"><div class="phase-head"><span class="ph">Phases E and F · Orchestration and runs</span><h2>Orchestration</h2></div><figure class="dia" data-key="orchestration"><figcaption><span class="tag">E · Orchestration</span><h4>Orchestration</h4></figcaption><div class="canvas wide"><pre class="mermaid">%%{init: {&quot;flowchart&quot;: {&quot;htmlLabels&quot;: false, &quot;curve&quot;: &quot;basis&quot;}}}%%
+flowchart LR
+  subgraph J[&quot;Dagster code location trading__trading-india · writer pool limit 1&quot;]
+    j_kite[&quot;dlt · kite&quot;]:::raw
+    j_market_data[&quot;dlt · market_data&quot;]:::raw
+    j_nse_bse[&quot;dlt · nse_bse&quot;]:::raw
+    j_research_ledger[&quot;dlt · research_ledger&quot;]:::raw
+    j_strategy_library[&quot;dlt · strategy_library&quot;]:::raw
+    j_dbt[&quot;dbt build&lt;br/&gt;models + tests&quot;]:::mart
+    j_ev[&quot;Evidence site&quot;]:::serve
+    j_okf[&quot;okf bundle&quot;]:::semantic
+  end
+  j_kite --&gt; j_dbt
+  j_market_data --&gt; j_dbt
+  j_nse_bse --&gt; j_dbt
+  j_research_ledger --&gt; j_dbt
+  j_strategy_library --&gt; j_dbt
+  j_dbt --&gt; j_ev
+  j_dbt --&gt; j_okf
+  classDef raw fill:#8A6A1C,stroke:#8A6A1C,color:#ffffff
+  classDef mart fill:#243B6B,stroke:#243B6B,color:#ffffff
+  classDef semantic fill:#7A3E8E,stroke:#7A3E8E,color:#ffffff
+  classDef serve fill:#0F766E,stroke:#0F766E,color:#ffffff
+</pre></div><div class="tools"></div></figure></section><section class="phase" id="governance"><div class="phase-head"><span class="ph">Phase G · Implementation governance</span><h2>Controls</h2></div><figure class="dia" data-key="governance"><figcaption><span class="tag">G · Governance</span><h4>Change path and runtime controls</h4></figcaption><div class="canvas wide"><pre class="mermaid">%%{init: {&quot;flowchart&quot;: {&quot;htmlLabels&quot;: false, &quot;curve&quot;: &quot;basis&quot;}}}%%
+flowchart LR
+  subgraph CH[&quot;Change path&quot;]
+    c1[&quot;Engineer or agent edits&quot;]
+    c2[&quot;pre-commit gate&lt;br/&gt;file cap · harness maps · blueprint&quot;]:::ctl
+    c3[&quot;Pull request&quot;]
+    c1 --&gt; c2 --&gt; c3
+  end
+  subgraph CI[&quot;GitHub Actions&quot;]
+    w1[&quot;platform-tests&quot;]:::ctl
+    w2[&quot;trading-india&lt;br/&gt;dbt build · tests&quot;]:::ctl
+    w3[&quot;ai-governance&lt;br/&gt;provenance · ASQAV · AIR&quot;]:::ctl
+  end
+  subgraph RT[&quot;Runtime controls&quot;]
+    r1[&quot;Agent action hooks&quot;]:::ctl
+    r2[&quot;SHA-256 chain + anchor&quot;]:::ctl
+    r3[&quot;pf air gate trading trading-india&quot;]:::ctl
+  end
+  c3 --&gt; w1
+  c3 --&gt; w2
+  c3 --&gt; w3
+  r1 --&gt; r2 --&gt; w3
+  r3 --&gt; w3
+  w1 --&gt; merge[&quot;Merge to main&quot;]
+  w2 --&gt; merge
+  w3 --&gt; merge
+  classDef ctl fill:#9F3A38,stroke:#9F3A38,color:#ffffff
+</pre></div><div class="tools"></div></figure></section><section class="phase" id="catalogue"><div class="phase-head"><span class="ph">Phase H · Architecture repository</span><h2>Building blocks and decisions</h2></div><div class="tablebox" data-table="blocks"><div class="head"><div><h3>Solution building blocks</h3><p>8 building blocks.</p></div><div><button type="button" data-copy-table="blocks">Copy as table</button> <span class="status" role="status"></span></div></div><div class="scroll"><table><thead><tr><th>Building block</th><th>Product</th><th>Where</th><th>Notes</th></tr></thead><tbody><tr><td>Data acquisition</td><td>dlt Core</td><td>src/trading_india/sources</td><td>5 source(s)</td></tr>
+<tr><td>Warehouse</td><td>DuckDB</td><td>data/trading_india.duckdb</td><td>One file per project</td></tr>
+<tr><td>Transformation</td><td>dbt Core + dbt-duckdb</td><td>transform/</td><td>57 models, 149 tests</td></tr>
+<tr><td>Metrics</td><td>MetricFlow</td><td>transform/models</td><td>69 metrics</td></tr>
+<tr><td>Knowledge graph</td><td>pf kg</td><td>kg/graph.json</td><td>Models, columns, metrics, concepts, decisions</td></tr>
+<tr><td>Orchestration</td><td>Dagster</td><td>code location trading__trading-india</td><td>Assets, jobs, schedules</td></tr>
+<tr><td>BI</td><td>Evidence</td><td>reporting/</td><td>71 dashboard exposure(s)</td></tr>
+<tr><td>Knowledge bundle</td><td>OKF</td><td>okf/</td><td>enabled in tools.yaml</td></tr></tbody></table></div></div><div class="tablebox" data-table="decisions"><div class="head"><div><h3>Architecture decisions</h3><p>From the knowledge graph's Decision nodes.</p></div><div><button type="button" data-copy-table="decisions">Copy as table</button> <span class="status" role="status"></span></div></div><div class="scroll"><table><thead><tr><th>Record</th><th>Decision</th><th>Status</th></tr></thead><tbody><tr><td>ADR-0001</td><td>dlt lands raw only; dbt owns staging, adjustment and grain</td><td>accepted · 2026-12</td></tr>
+<tr><td>ADR-0002</td><td>Synthetic data by default; one research record per data mode</td><td>accepted · 2026-12</td></tr>
+<tr><td>ADR-0003</td><td>A static large-cap universe, and the survivorship bias it carries</td><td>accepted with known bias · 2026-12</td></tr>
+<tr><td>ADR-0004</td><td>Costs from a reviewed schedule, always on</td><td>accepted · 2026-12</td></tr>
+<tr><td>ADR-0005</td><td>Pre-registered criteria, a sealed hold-out, every trial counted</td><td>accepted · 2026-12</td></tr>
+<tr><td>ADR-0006</td><td>Long-only cash equity, next-open execution, F&amp;O as research only</td><td>accepted · 2026-12</td></tr>
+<tr><td>ADR-0007</td><td>The ML target is the triple-barrier meta-label (exit return &gt; 0)</td><td>accepted · 2026-12 (changed during build-out, before any real-data run)</td></tr>
+<tr><td>ADR-0008</td><td>Kalman hedge-ratio noise calibrated for log prices</td><td>accepted · 2026-12 (changed during build-out, before any real-data run)</td></tr>
+<tr><td>ADR-0009</td><td>Upstreams pinned in vendor.lock.json, fetched as clones (not submodules, for now)</td><td>accepted · 2026-12</td></tr>
+<tr><td>ADR-0010</td><td>Read Zerodha Kite through its MCP, read-only, as snapshots</td><td>accepted · 2026-12</td></tr>
+<tr><td>ADR-0011</td><td>Live NSE/BSE market data through the Live-NSE-BSE MCP, as snapshots</td><td>accepted · 2026-12</td></tr>
+<tr><td>ADR-0012</td><td>data-platform as the engine, run at its pin</td><td>accepted · 2026-12</td></tr>
+<tr><td>ADR-0013</td><td>a concept on every node, from dlt extraction to the answers</td><td>accepted · 2026-12</td></tr>
+<tr><td>ADR-0014</td><td>the group lives in data-platform too, kept in step both ways without a loop</td><td>accepted · 2026-12</td></tr>
+<tr><td>ADR-0015</td><td>A daily read-only Kite Connect pull, run in GitHub Actions</td><td>accepted · 2026-12</td></tr></tbody></table></div></div></section>
+<footer><p>Generated by <code>pf blueprint build trading trading-india</code> from <code>groups/trading/projects/trading-india</code>. Column lineage is static analysis of SQL: it shows which columns an output is computed from, not row-level provenance.</p></footer>
+</main>
+</div>
+<script id="payload" type="application/json">{"diagrams":{"application":"flowchart LR\n  subgraph S[\"Sources\"]\n    s_kite[\"kite\"]:::source\n    s_market_data[\"market_data\"]:::source\n    s_nse_bse[\"nse_bse\"]:::source\n    s_research_ledger[\"research_ledger\"]:::source\n    s_strategy_library[\"strategy_library\"]:::source\n  end\n  subgraph ING[\"Ingestion \u00b7 dlt Core\"]\n    d1[\"dlt sources<br/>trading_india.sources\"]:::raw\n  end\n  subgraph WH[\"Warehouse \u00b7 DuckDB\"]\n    w1[(\"data/trading_india.duckdb\")]:::mart\n  end\n  subgraph TR[\"Transformation\"]\n    t1[\"dbt project<br/>57 models \u00b7 149 tests\"]:::mart\n  end\n  subgraph SEM[\"Semantic layer\"]\n    m1[\"MetricFlow<br/>69 metrics\"]:::semantic\n    k1[\"pf kg build<br/>kg/graph.json\"]:::semantic\n    k3[\"OKF bundle<br/>okf/\"]:::semantic\n  end\n  subgraph SRV[\"Serving\"]\n    e1[\"pf report build<br/>Evidence site\"]:::serve\n  end\n  subgraph ORC[\"Orchestration\"]\n    g1[\"Dagster code location<br/>trading__trading-india\"]:::ctl\n  end\n  s_kite --> d1\n  s_market_data --> d1\n  s_nse_bse --> d1\n  s_research_ledger --> d1\n  s_strategy_library --> d1\n  d1 --> w1\n  t1 <--> w1\n  t1 --> m1\n  t1 --> k1\n  g1 -.-> d1\n  g1 -.-> t1\n  k1 --> k3\n  m1 --> e1\n  w1 --> e1\n  g1 -.-> e1\n  classDef source fill:#475569,stroke:#475569,color:#ffffff\n  classDef raw fill:#8A6A1C,stroke:#8A6A1C,color:#ffffff\n  classDef mart fill:#243B6B,stroke:#243B6B,color:#ffffff\n  classDef semantic fill:#7A3E8E,stroke:#7A3E8E,color:#ffffff\n  classDef serve fill:#0F766E,stroke:#0F766E,color:#ffffff\n  classDef ctl fill:#9F3A38,stroke:#9F3A38,color:#ffffff\n","capability":"flowchart LR\n  subgraph C1[\"1 Acquire and land\"]\n    direction TB\n    c1_kite[\"kite<br/>11 table(s)\"]:::raw\n    c1_market_data[\"market_data<br/>2 table(s)\"]:::raw\n    c1_nse_bse[\"nse_bse<br/>4 table(s)\"]:::raw\n    c1_research_ledger[\"research_ledger<br/>4 table(s)\"]:::raw\n    c1_strategy_library[\"strategy_library<br/>2 table(s)\"]:::raw\n    c1_seeds[\"Reference seeds\"]:::raw\n  end\n  subgraph C2[\"2 Conform\"]\n    direction TB\n    c2_staging[\"Staging<br/>23 model(s)\"]:::mart\n    c2_intermediate[\"Intermediate<br/>4 model(s)\"]:::mart\n    c2_marts[\"Marts<br/>29 model(s)\"]:::mart\n    c2_tests[\"Data tests<br/>149\"]:::mart\n  end\n  subgraph C3[\"3 Measure\"]\n    direction TB\n    c3_m[\"Governed metrics<br/>69\"]:::semantic\n  end\n  subgraph C4[\"4 Publish and ask\"]\n    direction TB\n    c4_d[\"Dashboards<br/>71 exposure(s)\"]:::serve\n  end\n  subgraph C5[\"5 Decide\"]\n    direction TB\n    c5_k[\"Knowledge graph and context card\"]:::serve\n    c5_d[\"Decision records<br/>15\"]:::serve\n    c5_c[\"Catalogue<br/>OKF\"]:::serve\n  end\n  subgraph C6[\"Across every stage \u00b7 Governance and change\"]\n    direction TB\n    c6_g[\"Commit gate and harness maps\"]:::ctl\n    c6_p[\"Provenance ledger\"]:::ctl\n    c6_a[\"AI controls \u00b7 FINOS AIR\"]:::ctl\n  end\n  C1 --> C2 --> C3 --> C4 --> C5\n  C6 -.- C1\n  C6 -.- C5\n  classDef raw fill:#8A6A1C,stroke:#8A6A1C,color:#ffffff\n  classDef mart fill:#243B6B,stroke:#243B6B,color:#ffffff\n  classDef semantic fill:#7A3E8E,stroke:#7A3E8E,color:#ffffff\n  classDef serve fill:#0F766E,stroke:#0F766E,color:#ffffff\n  classDef ctl fill:#9F3A38,stroke:#9F3A38,color:#ffffff\n","conceptual":"erDiagram\n  BACKTESTTRIAL }o--|| VALIDATIONSTAGE : \"backtest_trial_at_validation_stage\"\n  BACKTESTTRIAL }o--|| STRATEGY : \"backtest_trial_of_strategy\"\n  BACKTESTTRIAL }o--|| STRATEGYREVISION : \"backtest_trial_of_strategy_revision\"\n  BROKERORDER }o--|| BROKERACCOUNT : \"broker_order_in_broker_account\"\n  BROKERORDER }o--|| INSTRUMENT : \"broker_order_of_instrument\"\n  BROKERORDER }o--|| EXCHANGE : \"broker_order_on_exchange\"\n  FUNDAMENTALMETRIC }o--|| INSTRUMENT : \"fundamental_metric_of_instrument\"\n  FUNDSSNAPSHOT }o--|| BROKERACCOUNT : \"funds_snapshot_of_broker_account\"\n  GTTTRIGGER }o--|| BROKERACCOUNT : \"gtt_trigger_in_broker_account\"\n  GTTTRIGGER }o--|| INSTRUMENT : \"gtt_trigger_of_instrument\"\n  GTTTRIGGER }o--|| EXCHANGE : \"gtt_trigger_on_exchange\"\n  HOLDING }o--|| BROKERACCOUNT : \"holding_in_broker_account\"\n  HOLDING }o--|| INSTRUMENT : \"holding_of_instrument\"\n  HOLDING }o--|| EXCHANGE : \"holding_on_exchange\"\n  INDEXLEVEL }o--|| MARKETINDEX : \"index_level_of_market_index\"\n  INDEXLEVEL }o--|| TRADINGSESSION : \"index_level_on_trading_session\"\n  MARKETFEATURE ||--|| PRICEBAR : \"market_feature_from_price_bar\"\n  MARKETMOVER }o--|| INSTRUMENT : \"market_mover_of_instrument\"\n  MARKETREGIME ||--|| MARKETSTATE : \"market_regime_beside_market_state\"\n  MARKETREGIME }o--|| MARKETINDEX : \"market_regime_of_market_index\"\n  MARKETSTATE ||--|| INDEXLEVEL : \"market_state_from_index_level\"\n  MODELFORECAST }o--|| INSTRUMENT : \"model_forecast_for_instrument\"\n  MUTUALFUNDORDER }o--|| BROKERACCOUNT : \"mutual_fund_order_in_broker_account\"\n  MUTUALFUNDSIP }o--|| BROKERACCOUNT : \"mutual_fund_sip_in_broker_account\"\n  NEWSITEM }o--|| INSTRUMENT : \"news_item_about_instrument\"\n  POSITION }o--|| BROKERACCOUNT : \"position_in_broker_account\"\n  POSITION }o--|| INSTRUMENT : \"position_of_instrument\"\n  POSITION }o--|| EXCHANGE : \"position_on_exchange\"\n  PRICEBAR }o--|| INSTRUMENT : \"price_bar_of_instrument\"\n  PRICEBAR }o--|| EXCHANGE : \"price_bar_on_exchange\"\n  PRICEBAR }o--|| TRADINGSESSION : \"price_bar_on_trading_session\"\n  SIGNAL }o--|| INSTRUMENT : \"signal_for_instrument\"\n  SIGNAL }o--|| STRATEGY : \"signal_of_strategy\"\n  STRATEGY }o--|| STRATEGYCARD : \"strategy_implements_card\"\n  STRATEGYREVISION }o--|| STRATEGY : \"strategy_revision_of_strategy\"\n  TRADE }o--|| BROKERORDER : \"trade_fills_broker_order\"\n  TRADE }o--|| BROKERACCOUNT : \"trade_in_broker_account\"\n  TRADE }o--|| INSTRUMENT : \"trade_of_instrument\"\n  TRADE }o--|| EXCHANGE : \"trade_on_exchange\"\n  BACKTESTTRIAL {\n    DECIMAL deflated_sharpe \"probability\"\n    DECIMAL max_drawdown \"rate_fraction\"\n    DECIMAL pbo \"probability\"\n    VARCHAR record_hash \"free_text\"\n    DECIMAL sharpe \"ratio_statistic\"\n    VARCHAR stage \"status_enum\"\n    TIMESTAMP started_at \"event_time\"\n    VARCHAR strategy_id \"foreign_key\"\n  }\n  BROKERACCOUNT {\n    VARCHAR account_ref PK \"natural_key\"\n    VARCHAR broker \"status_enum\"\n    VARCHAR exchanges \"free_text\"\n    VARCHAR products \"free_text\"\n    VARCHAR user_type \"status_enum\"\n  }\n  BROKERORDER {\n    VARCHAR account_ref \"foreign_key\"\n    DECIMAL average_price \"unit_price\"\n    BIGINT filled_quantity \"quantity\"\n    VARCHAR order_id \"natural_key\"\n    VARCHAR order_key PK \"surrogate_key\"\n    TIMESTAMP order_timestamp \"event_time\"\n    DECIMAL price \"unit_price\"\n    BIGINT quantity \"quantity\"\n  }\n  EXCHANGE {\n    VARCHAR country_code \"geo_country\"\n    VARCHAR exchange_code PK \"natural_key\"\n    VARCHAR mic \"status_enum\"\n    VARCHAR timezone \"status_enum\"\n  }\n  FUNDAMENTALMETRIC {\n    VARCHAR metric_id PK \"natural_key\"\n    VARCHAR metric_key \"status_enum\"\n    VARCHAR section \"status_enum\"\n    DATE snapshot_date \"event_time\"\n    VARCHAR tradingsymbol \"foreign_key\"\n    VARCHAR value_text \"free_text\"\n  }\n  FUNDSSNAPSHOT {\n    VARCHAR account_ref \"foreign_key\"\n    DECIMAL available_cash \"money_amount\"\n    VARCHAR funds_id PK \"natural_key\"\n    DECIMAL net \"money_amount\"\n    VARCHAR segment \"status_enum\"\n    DATE snapshot_date \"event_time\"\n  }\n  GTTTRIGGER {\n    VARCHAR account_ref \"foreign_key\"\n    VARCHAR gtt_id \"natural_key\"\n    VARCHAR gtt_key PK \"surrogate_key\"\n    DECIMAL last_price \"unit_price\"\n    DATE snapshot_date \"event_time\"\n    VARCHAR status \"status_enum\"\n    VARCHAR tradingsymbol \"foreign_key\"\n    VARCHAR trigger_type \"status_enum\"\n  }\n  HOLDING {\n    VARCHAR account_ref \"foreign_key\"\n    DECIMAL average_price \"unit_price\"\n    VARCHAR holding_id PK \"natural_key\"\n    DECIMAL last_price \"unit_price\"\n    DECIMAL market_value \"money_amount\"\n    BIGINT quantity \"quantity\"\n    DATE snapshot_date \"event_time\"\n    VARCHAR tradingsymbol \"foreign_key\"\n  }\n  INDEXLEVEL {\n    DECIMAL close \"unit_price\"\n    VARCHAR index_bar_id PK \"natural_key\"\n    VARCHAR index_code \"foreign_key\"\n    DATE trade_date \"event_time\"\n  }\n  INSTRUMENT {\n    VARCHAR currency_code \"currency_code\"\n    VARCHAR exchange_code \"foreign_key\"\n    VARCHAR instrument_id PK \"natural_key\"\n    VARCHAR instrument_name \"free_text\"\n    VARCHAR sector \"status_enum\"\n  }\n  MARKETDATADOCUMENT {\n    VARCHAR document_id PK \"natural_key\"\n    VARCHAR payload \"free_text\"\n    DATE snapshot_date \"event_time\"\n    VARCHAR tool \"status_enum\"\n  }\n  MARKETFEATURE {\n    VARCHAR feature_id PK \"natural_key\"\n    VARCHAR instrument_id \"foreign_key\"\n    DECIMAL mom_12_1 \"return_fraction\"\n    DECIMAL rsi_14 \"ratio_statistic\"\n    DATE trade_date \"event_time\"\n    DECIMAL vol_21 \"ratio_statistic\"\n  }\n  MARKETINDEX {\n    VARCHAR index_code PK \"natural_key\"\n    BOOLEAN is_volatility_index \"flag\"\n  }\n  MARKETMOVER {\n    DECIMAL last_price \"unit_price\"\n    VARCHAR list_name \"status_enum\"\n    VARCHAR mover_id PK \"natural_key\"\n    DECIMAL percent_change \"return_fraction\"\n    DATE snapshot_date \"event_time\"\n    VARCHAR tradingsymbol \"foreign_key\"\n  }\n  MARKETREGIME {\n    DECIMAL garch_vol_forecast \"ratio_statistic\"\n    VARCHAR index_code \"foreign_key\"\n    DATE regime_date \"event_time\"\n    VARCHAR regime_id PK \"natural_key\"\n    VARCHAR regime_label \"status_enum\"\n    DECIMAL stress_probability \"probability\"\n  }\n  MARKETSTATE {\n    VARCHAR index_code \"foreign_key\"\n    VARCHAR market_state_id PK \"natural_key\"\n    DATE trade_date \"event_time\"\n    VARCHAR trend_state \"status_enum\"\n    DECIMAL vol_percentile_1y \"rate_fraction\"\n    VARCHAR volatility_state \"status_enum\"\n  }\n  MODELFORECAST {\n    DATE forecast_date \"event_time\"\n    VARCHAR forecast_id PK \"natural_key\"\n    VARCHAR instrument_id \"foreign_key\"\n    VARCHAR model_id \"status_enum\"\n    DECIMAL prob_up \"probability\"\n  }\n  MUTUALFUNDORDER {\n    VARCHAR account_ref \"foreign_key\"\n    DECIMAL amount \"money_amount\"\n    VARCHAR fund \"free_text\"\n    VARCHAR order_id \"natural_key\"\n    VARCHAR order_key PK \"surrogate_key\"\n    TIMESTAMP order_timestamp \"event_time\"\n    VARCHAR status \"status_enum\"\n    VARCHAR transaction_type \"status_enum\"\n  }\n  MUTUALFUNDSIP {\n    VARCHAR account_ref \"foreign_key\"\n    VARCHAR frequency \"status_enum\"\n    VARCHAR fund \"free_text\"\n    DECIMAL instalment_amount \"money_amount\"\n    VARCHAR sip_id \"natural_key\"\n    VARCHAR sip_key PK \"surrogate_key\"\n    DATE snapshot_date \"event_time\"\n    VARCHAR status \"status_enum\"\n  }\n  NEWSITEM {\n    VARCHAR headline \"free_text\"\n    VARCHAR news_id PK \"natural_key\"\n    DATE snapshot_date \"event_time\"\n    VARCHAR tradingsymbol \"foreign_key\"\n    VARCHAR url \"free_text\"\n  }\n  POSITION {\n    VARCHAR account_ref \"foreign_key\"\n    DECIMAL pnl \"money_amount\"\n    VARCHAR position_id PK \"natural_key\"\n    VARCHAR product \"status_enum\"\n    BIGINT quantity \"quantity\"\n    DATE snapshot_date \"event_time\"\n    VARCHAR tradingsymbol \"foreign_key\"\n  }\n  PRICEBAR {\n    DECIMAL adj_close \"unit_price\"\n    VARCHAR bar_id PK \"natural_key\"\n    DECIMAL close \"unit_price\"\n    VARCHAR currency \"currency_code\"\n    VARCHAR instrument_id \"foreign_key\"\n    DATE trade_date \"event_time\"\n    BIGINT volume \"quantity\"\n  }\n  SIGNAL {\n    VARCHAR instrument_id \"foreign_key\"\n    DATE signal_date \"event_time\"\n    VARCHAR signal_id PK \"natural_key\"\n    VARCHAR strategy_id \"foreign_key\"\n    DECIMAL target_weight \"weight\"\n  }\n  STRATEGY {\n    VARCHAR card_id \"foreign_key\"\n    VARCHAR family \"status_enum\"\n    BOOLEAN requires_fno \"flag\"\n    BIGINT revision \"quantity\"\n    VARCHAR strategy_id PK \"natural_key\"\n  }\n  STRATEGYCARD {\n    VARCHAR asset_class \"status_enum\"\n    VARCHAR card_id PK \"natural_key\"\n    VARCHAR level \"status_enum\"\n    VARCHAR reference \"free_text\"\n    VARCHAR source_commit \"free_text\"\n  }\n  STRATEGYREVISION {\n    DECIMAL deflated_sharpe \"probability\"\n    DECIMAL holdout_sharpe \"ratio_statistic\"\n    VARCHAR outcome \"status_enum\"\n    DECIMAL pbo \"probability\"\n    BIGINT revision \"ordinal\"\n    VARCHAR strategy_id \"foreign_key\"\n    VARCHAR strategy_revision_id PK \"natural_key\"\n  }\n  TRADE {\n    VARCHAR account_ref \"foreign_key\"\n    DECIMAL average_price \"unit_price\"\n    TIMESTAMP fill_timestamp \"event_time\"\n    VARCHAR order_id \"foreign_key\"\n    BIGINT quantity \"quantity\"\n    VARCHAR trade_id \"natural_key\"\n    VARCHAR trade_key PK \"surrogate_key\"\n    VARCHAR tradingsymbol \"foreign_key\"\n  }\n  TRADINGSESSION {\n    BIGINT days_since_prior_session \"quantity\"\n    BOOLEAN is_month_end_session \"flag\"\n    BOOLEAN is_week_end_session \"flag\"\n    BIGINT session_index \"ordinal\"\n    DATE trade_date PK \"event_time\"\n  }\n  VALIDATIONSTAGE {\n    BIGINT failed \"quantity\"\n    BIGINT passed \"quantity\"\n    BIGINT revisions \"quantity\"\n    VARCHAR stage PK \"natural_key\"\n  }","context":"flowchart LR\n  subgraph ACT[\"People\"]\n    a1[\"Analysts and report readers\"]\n    a2[\"Data and analytics engineers\"]\n    a3[\"Governance and risk\"]\n  end\n  subgraph EXT[\"External data\"]\n    x_kite[\"kite\"]:::source\n    x_market_data[\"market_data\"]:::source\n    x_nse_bse[\"nse_bse\"]:::source\n    x_research_ledger[\"research_ledger\"]:::source\n    x_strategy_library[\"strategy_library\"]:::source\n  end\n  subgraph PF[\"trading-india on the data platform\"]\n    p1[\"Acquire and land<br/>dlt\"]:::raw\n    p2[\"Model and test<br/>dbt on DuckDB\"]:::mart\n    p3[\"Measure<br/>MetricFlow\"]:::semantic\n    p4[\"Publish<br/>Evidence\"]:::serve\n    p5[\"Catalogue<br/>OKF\"]:::serve\n    p6[\"Orchestrate<br/>Dagster\"]:::ctl\n    p7[\"Govern<br/>gate \u00b7 provenance \u00b7 AIR\"]:::ctl\n  end\n  subgraph AI[\"AI services\"]\n    c2[\"Claude Code sessions<br/>pf MCP server\"]\n  end\n  gh[\"GitHub<br/>PRs \u00b7 Actions\"]\n  x_kite --> p1\n  x_market_data --> p1\n  x_nse_bse --> p1\n  x_research_ledger --> p1\n  x_strategy_library --> p1\n  p1 --> p2 --> p3\n  p6 -.-> p1\n  p6 -.-> p2\n  p7 -.-> p2\n  a2 --> p2\n  a2 --> gh\n  a3 --> p7\n  gh --> p7\n  c2 --> p2\n  p3 --> p4\n  p6 -.-> p4\n  a1 --> p4\n  p2 --> p5\n  p6 -.-> p5\n  classDef source fill:#475569,stroke:#475569,color:#ffffff\n  classDef raw fill:#8A6A1C,stroke:#8A6A1C,color:#ffffff\n  classDef mart fill:#243B6B,stroke:#243B6B,color:#ffffff\n  classDef semantic fill:#7A3E8E,stroke:#7A3E8E,color:#ffffff\n  classDef serve fill:#0F766E,stroke:#0F766E,color:#ffffff\n  classDef ctl fill:#9F3A38,stroke:#9F3A38,color:#ffffff\n","governance":"flowchart LR\n  subgraph CH[\"Change path\"]\n    c1[\"Engineer or agent edits\"]\n    c2[\"pre-commit gate<br/>file cap \u00b7 harness maps \u00b7 blueprint\"]:::ctl\n    c3[\"Pull request\"]\n    c1 --> c2 --> c3\n  end\n  subgraph CI[\"GitHub Actions\"]\n    w1[\"platform-tests\"]:::ctl\n    w2[\"trading-india<br/>dbt build \u00b7 tests\"]:::ctl\n    w3[\"ai-governance<br/>provenance \u00b7 ASQAV \u00b7 AIR\"]:::ctl\n  end\n  subgraph RT[\"Runtime controls\"]\n    r1[\"Agent action hooks\"]:::ctl\n    r2[\"SHA-256 chain + anchor\"]:::ctl\n    r3[\"pf air gate trading trading-india\"]:::ctl\n  end\n  c3 --> w1\n  c3 --> w2\n  c3 --> w3\n  r1 --> r2 --> w3\n  r3 --> w3\n  w1 --> merge[\"Merge to main\"]\n  w2 --> merge\n  w3 --> merge\n  classDef ctl fill:#9F3A38,stroke:#9F3A38,color:#ffffff\n","lineage":"flowchart LR\n  subgraph SRC[\"External sources\"]\n    s_kite[\"kite\"]:::source\n    s_market_data[\"market_data\"]:::source\n    s_nse_bse[\"nse_bse\"]:::source\n    s_research_ledger[\"research_ledger\"]:::source\n    s_strategy_library[\"strategy_library\"]:::source\n  end\n  subgraph L_raw[\"Raw \u00b7 landed\"]\n    kite_kite_candles[\"kite.kite_candles\"]:::raw\n    kite_kite_gtt_triggers[\"kite.kite_gtt_triggers\"]:::raw\n    kite_kite_holdings[\"kite.kite_holdings\"]:::raw\n    kite_kite_margins[\"kite.kite_margins\"]:::raw\n    kite_kite_mf_holdings[\"kite.kite_mf_holdings\"]:::raw\n    kite_kite_mf_orders[\"kite.kite_mf_orders\"]:::raw\n    kite_kite_mf_sips[\"kite.kite_mf_sips\"]:::raw\n    kite_kite_orders[\"kite.kite_orders\"]:::raw\n    kite_kite_positions[\"kite.kite_positions\"]:::raw\n    kite_kite_profile[\"kite.kite_profile\"]:::raw\n    kite_kite_trades[\"kite.kite_trades\"]:::raw\n    market_data_daily_bars[\"market_data.daily_bars\"]:::raw\n    market_data_index_bars[\"market_data.index_bars\"]:::raw\n    nse_bse_nse_bse_documents[\"nse_bse.nse_bse_documents\"]:::raw\n    nse_bse_nse_bse_market_movers[\"nse_bse.nse_bse_market_movers\"]:::raw\n    nse_bse_nse_bse_news[\"nse_bse.nse_bse_news\"]:::raw\n    nse_bse_nse_bse_stock_metrics[\"nse_bse.nse_bse_stock_metrics\"]:::raw\n    research_ledger_backtest_trials[\"research_ledger.backtest_trials\"]:::raw\n    research_ledger_market_regimes[\"research_ledger.market_regimes\"]:::raw\n    research_ledger_model_forecasts[\"research_ledger.model_forecasts\"]:::raw\n    research_ledger_signals[\"research_ledger.signals\"]:::raw\n    strategy_library_strategy_cards[\"strategy_library.strategy_cards\"]:::raw\n    strategy_library_strategy_registry[\"strategy_library.strategy_registry\"]:::raw\n  end\n  subgraph L_staging[\"Staging\"]\n    stg_kite__candles[\"stg_kite__candles\"]:::staging\n    stg_kite__gtt_triggers[\"stg_kite__gtt_triggers\"]:::staging\n    stg_kite__holdings[\"stg_kite__holdings\"]:::staging\n    stg_kite__margins[\"stg_kite__margins\"]:::staging\n    stg_kite__mf_holdings[\"stg_kite__mf_holdings\"]:::staging\n    stg_kite__mf_orders[\"stg_kite__mf_orders\"]:::staging\n    stg_kite__mf_sips[\"stg_kite__mf_sips\"]:::staging\n    stg_kite__orders[\"stg_kite__orders\"]:::staging\n    stg_kite__positions[\"stg_kite__positions\"]:::staging\n    stg_kite__profile[\"stg_kite__profile\"]:::staging\n    stg_kite__trades[\"stg_kite__trades\"]:::staging\n    stg_market_data__daily_bars[\"stg_market_data__daily_bars\"]:::staging\n    stg_market_data__index_bars[\"stg_market_data__index_bars\"]:::staging\n    stg_nse_bse__documents[\"stg_nse_bse__documents\"]:::staging\n    stg_nse_bse__market_movers[\"stg_nse_bse__market_movers\"]:::staging\n    stg_nse_bse__news[\"stg_nse_bse__news\"]:::staging\n    stg_nse_bse__stock_metrics[\"stg_nse_bse__stock_metrics\"]:::staging\n    stg_research_ledger__backtest_trials[\"stg_research_ledger__backtest_trials\"]:::staging\n    stg_research_ledger__market_regimes[\"stg_research_ledger__market_regimes\"]:::staging\n    stg_research_ledger__model_forecasts[\"stg_research_ledger__model_forecasts\"]:::staging\n    stg_research_ledger__signals[\"stg_research_ledger__signals\"]:::staging\n    stg_strategy_library__strategy_cards[\"stg_strategy_library__strategy_cards\"]:::staging\n    stg_strategy_library__strategy_registry[\"stg_strategy_library__strategy_registry\"]:::staging\n  end\n  subgraph L_intermediate[\"Intermediate\"]\n    int_bars__adjusted_returns[\"int_bars__adjusted_returns\"]:::intermediate\n    int_features__market_relative[\"int_features__market_relative\"]:::intermediate\n    int_features__technical[\"int_features__technical\"]:::intermediate\n    int_index__daily[\"int_index__daily\"]:::intermediate\n  end\n  subgraph L_mart[\"Marts\"]\n    dim_broker_accounts[\"dim_broker_accounts\"]:::mart\n    dim_instruments[\"dim_instruments\"]:::mart\n    dim_strategies[\"dim_strategies\"]:::mart\n    dim_trading_calendar[\"dim_trading_calendar\"]:::mart\n    fct_account_funds_daily[\"fct_account_funds_daily\"]:::mart\n    fct_backtest_trials[\"fct_backtest_trials\"]:::mart\n    fct_broker_orders[\"fct_broker_orders\"]:::mart\n    fct_broker_prices_daily[\"fct_broker_prices_daily\"]:::mart\n    fct_broker_trades[\"fct_broker_trades\"]:::mart\n    fct_daily_bars[\"fct_daily_bars\"]:::mart\n    fct_feature_store_daily[\"fct_feature_store_daily\"]:::mart\n    fct_gtt_triggers_daily[\"fct_gtt_triggers_daily\"]:::mart\n    fct_index_daily[\"fct_index_daily\"]:::mart\n    fct_market_movers_daily[\"fct_market_movers_daily\"]:::mart\n    fct_market_regimes_daily[\"fct_market_regimes_daily\"]:::mart\n    fct_market_state_daily[\"fct_market_state_daily\"]:::mart\n    fct_mf_holdings_daily[\"fct_mf_holdings_daily\"]:::mart\n    fct_mf_orders[\"fct_mf_orders\"]:::mart\n    fct_mf_sips_daily[\"fct_mf_sips_daily\"]:::mart\n    fct_model_forecasts_daily[\"fct_model_forecasts_daily\"]:::mart\n    fct_portfolio_holdings_daily[\"fct_portfolio_holdings_daily\"]:::mart\n    fct_portfolio_positions_daily[\"fct_portfolio_positions_daily\"]:::mart\n    fct_stock_fundamentals_daily[\"fct_stock_fundamentals_daily\"]:::mart\n    fct_stock_news[\"fct_stock_news\"]:::mart\n    fct_strategy_leaderboard[\"fct_strategy_leaderboard\"]:::mart\n    fct_strategy_signals_daily[\"fct_strategy_signals_daily\"]:::mart\n  end\n  subgraph L_report[\"Report boards\"]\n    rpt_research_funnel[\"rpt_research_funnel\"]:::report\n  end\n  s_kite --> kite_kite_candles\n  s_kite --> kite_kite_gtt_triggers\n  s_kite --> kite_kite_holdings\n  s_kite --> kite_kite_margins\n  s_kite --> kite_kite_mf_holdings\n  s_kite --> kite_kite_mf_orders\n  s_kite --> kite_kite_mf_sips\n  s_kite --> kite_kite_orders\n  s_kite --> kite_kite_positions\n  s_kite --> kite_kite_profile\n  s_kite --> kite_kite_trades\n  s_market_data --> market_data_daily_bars\n  s_market_data --> market_data_index_bars\n  s_nse_bse --> nse_bse_nse_bse_documents\n  s_nse_bse --> nse_bse_nse_bse_market_movers\n  s_nse_bse --> nse_bse_nse_bse_news\n  s_nse_bse --> nse_bse_nse_bse_stock_metrics\n  s_research_ledger --> research_ledger_backtest_trials\n  s_research_ledger --> research_ledger_market_regimes\n  s_research_ledger --> research_ledger_model_forecasts\n  s_research_ledger --> research_ledger_signals\n  s_strategy_library --> strategy_library_strategy_cards\n  s_strategy_library --> strategy_library_strategy_registry\n  dim_instruments --> fct_broker_orders\n  dim_instruments --> fct_broker_trades\n  dim_instruments --> fct_gtt_triggers_daily\n  dim_instruments --> fct_market_movers_daily\n  dim_instruments --> fct_portfolio_holdings_daily\n  dim_instruments --> fct_portfolio_positions_daily\n  dim_instruments --> fct_stock_fundamentals_daily\n  dim_instruments --> fct_stock_news\n  fct_backtest_trials --> fct_strategy_leaderboard\n  fct_backtest_trials --> rpt_research_funnel\n  fct_daily_bars --> fct_feature_store_daily\n  fct_daily_bars --> fct_model_forecasts_daily\n  fct_index_daily --> fct_market_state_daily\n  fct_market_state_daily --> fct_market_regimes_daily\n  int_bars__adjusted_returns --> fct_daily_bars\n  int_bars__adjusted_returns --> int_features__market_relative\n  int_bars__adjusted_returns --> int_features__technical\n  int_features__market_relative --> fct_feature_store_daily\n  int_features__technical --> fct_feature_store_daily\n  int_features__technical --> int_features__market_relative\n  int_index__daily --> fct_index_daily\n  int_index__daily --> int_features__market_relative\n  stg_kite__candles --> fct_broker_prices_daily\n  stg_kite__gtt_triggers --> fct_gtt_triggers_daily\n  stg_kite__holdings --> fct_portfolio_holdings_daily\n  stg_kite__margins --> fct_account_funds_daily\n  stg_kite__mf_holdings --> fct_mf_holdings_daily\n  stg_kite__mf_orders --> fct_mf_orders\n  stg_kite__mf_sips --> fct_mf_sips_daily\n  stg_kite__orders --> fct_broker_orders\n  stg_kite__positions --> fct_portfolio_positions_daily\n  stg_kite__profile --> dim_broker_accounts\n  stg_kite__trades --> fct_broker_trades\n  stg_market_data__daily_bars --> dim_instruments\n  stg_market_data__daily_bars --> int_bars__adjusted_returns\n  stg_market_data__index_bars --> dim_trading_calendar\n  stg_market_data__index_bars --> int_index__daily\n  stg_nse_bse__market_movers --> fct_market_movers_daily\n  stg_nse_bse__news --> fct_stock_news\n  stg_nse_bse__stock_metrics --> fct_stock_fundamentals_daily\n  stg_research_ledger__backtest_trials --> dim_strategies\n  stg_research_ledger__backtest_trials --> fct_backtest_trials\n  stg_research_ledger__market_regimes --> fct_market_regimes_daily\n  stg_research_ledger__model_forecasts --> fct_model_forecasts_daily\n  stg_research_ledger__signals --> fct_strategy_signals_daily\n  stg_strategy_library__strategy_cards --> dim_strategies\n  stg_strategy_library__strategy_registry --> dim_strategies\n  stg_strategy_library__strategy_registry --> fct_backtest_trials\n  kite_kite_candles --> stg_kite__candles\n  kite_kite_gtt_triggers --> stg_kite__gtt_triggers\n  kite_kite_holdings --> stg_kite__holdings\n  kite_kite_margins --> stg_kite__margins\n  kite_kite_mf_holdings --> stg_kite__mf_holdings\n  kite_kite_mf_orders --> stg_kite__mf_orders\n  kite_kite_mf_sips --> stg_kite__mf_sips\n  kite_kite_orders --> stg_kite__orders\n  kite_kite_positions --> stg_kite__positions\n  kite_kite_profile --> stg_kite__profile\n  kite_kite_trades --> stg_kite__trades\n  market_data_daily_bars --> stg_market_data__daily_bars\n  market_data_index_bars --> stg_market_data__index_bars\n  nse_bse_nse_bse_documents --> stg_nse_bse__documents\n  nse_bse_nse_bse_market_movers --> stg_nse_bse__market_movers\n  nse_bse_nse_bse_news --> stg_nse_bse__news\n  nse_bse_nse_bse_stock_metrics --> stg_nse_bse__stock_metrics\n  research_ledger_backtest_trials --> stg_research_ledger__backtest_trials\n  research_ledger_market_regimes --> stg_research_ledger__market_regimes\n  research_ledger_model_forecasts --> stg_research_ledger__model_forecasts\n  research_ledger_signals --> stg_research_ledger__signals\n  strategy_library_strategy_cards --> stg_strategy_library__strategy_cards\n  strategy_library_strategy_registry --> stg_strategy_library__strategy_registry\n  subgraph SEM[\"Semantic and serving\"]\n    mf[\"MetricFlow<br/>69 metrics\"]:::semantic\n    cubes[\"Wren MDL<br/>29 models \u00b7 29 joins \u00b7 19 cubes\"]:::semantic\n    ev[\"Evidence site<br/>71 dashboard exposures\"]:::serve\n    ask[\"Ask the data\"]:::serve\n    om[\"OpenMetadata catalogue\"]:::serve\n  end\n  L_mart --> mf\n  L_mart --> cubes\n  L_mart -.-> om\n  L_report --> ev\n  mf --> ev\n  cubes --> ask\n  classDef source fill:#475569,stroke:#475569,color:#ffffff\n  classDef raw fill:#8A6A1C,stroke:#8A6A1C,color:#ffffff\n  classDef staging fill:#1F6F8B,stroke:#1F6F8B,color:#ffffff\n  classDef intermediate fill:#2F7D5B,stroke:#2F7D5B,color:#ffffff\n  classDef mart fill:#243B6B,stroke:#243B6B,color:#ffffff\n  classDef report fill:#3E4A8A,stroke:#3E4A8A,color:#ffffff\n  classDef semantic fill:#7A3E8E,stroke:#7A3E8E,color:#ffffff\n  classDef serve fill:#0F766E,stroke:#0F766E,color:#ffffff\n  classDef util fill:#64748B,stroke:#64748B,color:#ffffff","orchestration":"flowchart LR\n  subgraph J[\"Dagster code location trading__trading-india \u00b7 writer pool limit 1\"]\n    j_kite[\"dlt \u00b7 kite\"]:::raw\n    j_market_data[\"dlt \u00b7 market_data\"]:::raw\n    j_nse_bse[\"dlt \u00b7 nse_bse\"]:::raw\n    j_research_ledger[\"dlt \u00b7 research_ledger\"]:::raw\n    j_strategy_library[\"dlt \u00b7 strategy_library\"]:::raw\n    j_dbt[\"dbt build<br/>models + tests\"]:::mart\n    j_ev[\"Evidence site\"]:::serve\n    j_okf[\"okf bundle\"]:::semantic\n  end\n  j_kite --> j_dbt\n  j_market_data --> j_dbt\n  j_nse_bse --> j_dbt\n  j_research_ledger --> j_dbt\n  j_strategy_library --> j_dbt\n  j_dbt --> j_ev\n  j_dbt --> j_okf\n  classDef raw fill:#8A6A1C,stroke:#8A6A1C,color:#ffffff\n  classDef mart fill:#243B6B,stroke:#243B6B,color:#ffffff\n  classDef semantic fill:#7A3E8E,stroke:#7A3E8E,color:#ffffff\n  classDef serve fill:#0F766E,stroke:#0F766E,color:#ffffff\n","physical":"erDiagram\n  FCT_BACKTEST_TRIALS }o--|| DIM_STRATEGIES : \"strategy_id\"\n  FCT_STRATEGY_LEADERBOARD }o--|| DIM_STRATEGIES : \"strategy_id\"\n  FCT_BROKER_ORDERS }o--|| DIM_INSTRUMENTS : \"tradingsymbol\"\n  FCT_BROKER_PRICES_DAILY }o--|| DIM_INSTRUMENTS : \"tradingsymbol\"\n  FCT_BROKER_TRADES }o--|| DIM_INSTRUMENTS : \"tradingsymbol\"\n  FCT_DAILY_BARS }o--|| DIM_INSTRUMENTS : \"instrument_id\"\n  FCT_FEATURE_STORE_DAILY }o--|| DIM_INSTRUMENTS : \"instrument_id\"\n  FCT_GTT_TRIGGERS_DAILY }o--|| DIM_INSTRUMENTS : \"tradingsymbol\"\n  FCT_MARKET_MOVERS_DAILY }o--|| DIM_INSTRUMENTS : \"tradingsymbol\"\n  FCT_MARKET_MOVERS_DAILY }o--|| DIM_INSTRUMENTS : \"instrument_id\"\n  FCT_PORTFOLIO_HOLDINGS_DAILY }o--|| DIM_INSTRUMENTS : \"tradingsymbol\"\n  FCT_STOCK_FUNDAMENTALS_DAILY }o--|| DIM_INSTRUMENTS : \"tradingsymbol\"\n  FCT_STOCK_FUNDAMENTALS_DAILY }o--|| DIM_INSTRUMENTS : \"instrument_id\"\n  FCT_STOCK_NEWS }o--|| DIM_INSTRUMENTS : \"tradingsymbol\"\n  FCT_STOCK_NEWS }o--|| DIM_INSTRUMENTS : \"instrument_id\"\n  DIM_INSTRUMENTS }o--|| DIM_EXCHANGES : \"exchange_code\"\n  FCT_BROKER_ORDERS }o--|| DIM_EXCHANGES : \"exchange_code\"\n  FCT_GTT_TRIGGERS_DAILY }o--|| DIM_EXCHANGES : \"exchange_code\"\n  FCT_MARKET_MOVERS_DAILY }o--|| DIM_EXCHANGES : \"exchange_code\"\n  FCT_ACCOUNT_FUNDS_DAILY }o--|| DIM_BROKER_ACCOUNTS : \"account_ref\"\n  FCT_BROKER_ORDERS }o--|| DIM_BROKER_ACCOUNTS : \"account_ref\"\n  FCT_BROKER_TRADES }o--|| DIM_BROKER_ACCOUNTS : \"account_ref\"\n  FCT_GTT_TRIGGERS_DAILY }o--|| DIM_BROKER_ACCOUNTS : \"account_ref\"\n  FCT_MF_HOLDINGS_DAILY }o--|| DIM_BROKER_ACCOUNTS : \"account_ref\"\n  FCT_MF_ORDERS }o--|| DIM_BROKER_ACCOUNTS : \"account_ref\"\n  FCT_MF_SIPS_DAILY }o--|| DIM_BROKER_ACCOUNTS : \"account_ref\"\n  FCT_PORTFOLIO_HOLDINGS_DAILY }o--|| DIM_BROKER_ACCOUNTS : \"account_ref\"\n  FCT_PORTFOLIO_POSITIONS_DAILY }o--|| DIM_BROKER_ACCOUNTS : \"account_ref\"\n  FCT_BROKER_TRADES }o--|| FCT_BROKER_ORDERS : \"order_key\"\n  DIM_BROKER_ACCOUNTS {\n    VARCHAR account_ref PK\n    VARCHAR broker\n    BOOLEAN has_fno_product\n    DATE as_of_date\n  }\n  DIM_EXCHANGES {\n    VARCHAR exchange_code PK\n  }\n  DIM_INSTRUMENTS {\n    VARCHAR instrument_id PK\n    VARCHAR exchange_code FK \"to dim_exchanges\"\n    VARCHAR sector\n  }\n  DIM_MARKET_INDICES {\n    VARCHAR index_code PK\n  }\n  DIM_STRATEGIES {\n    VARCHAR strategy_id PK\n    VARCHAR research_status\n  }\n  DIM_TRADING_CALENDAR {\n    TIMESTAMP trade_date\n    BIGINT days_since_prior_session\n    BIGINT session_index\n    BOOLEAN is_month_end_session\n    BOOLEAN is_week_end_session\n  }\n  FCT_ACCOUNT_FUNDS_DAILY {\n    VARCHAR funds_id PK\n    VARCHAR account_ref FK \"to dim_broker_accounts\"\n    TIMESTAMP snapshot_date\n    DECIMAL net\n    DECIMAL available_cash\n    VARCHAR segment\n  }\n  FCT_BACKTEST_TRIALS {\n    VARCHAR trial_id PK\n    VARCHAR strategy_id FK \"to dim_strategies\"\n    VARCHAR deflated_sharpe\n    VARCHAR pbo\n  }\n  FCT_BROKER_ORDERS {\n    VARCHAR order_key PK\n    VARCHAR account_ref FK \"to dim_broker_accounts\"\n    VARCHAR tradingsymbol FK \"to dim_instruments\"\n    VARCHAR exchange_code FK \"to dim_exchanges\"\n    VARCHAR order_id\n    TIMESTAMP order_timestamp\n    BIGINT quantity\n    BIGINT filled_quantity\n    MORE more_columns \"8 more in the data dictionary\"\n  }\n  FCT_BROKER_PRICES_DAILY {\n    VARCHAR candle_id PK\n    VARCHAR tradingsymbol FK \"to dim_instruments\"\n    TIMESTAMP trade_date\n    DECIMAL close_price\n    DECIMAL log_ret_1d\n  }\n  FCT_BROKER_TRADES {\n    VARCHAR trade_key PK\n    VARCHAR order_key FK \"to fct_broker_orders\"\n    VARCHAR account_ref FK \"to dim_broker_accounts\"\n    VARCHAR tradingsymbol FK \"to dim_instruments\"\n    VARCHAR trade_id\n    TIMESTAMP fill_timestamp\n    BIGINT quantity\n    DECIMAL average_price\n    MORE more_columns \"4 more in the data dictionary\"\n  }\n  FCT_DAILY_BARS {\n    VARCHAR bar_id PK\n    VARCHAR instrument_id FK \"to dim_instruments\"\n    TIMESTAMP trade_date\n    DECIMAL close_price\n    DECIMAL adj_close_price\n    BIGINT volume\n    DECIMAL ret_1d\n    DECIMAL log_ret_1d\n  }\n  FCT_FEATURE_STORE_DAILY {\n    VARCHAR feature_id PK\n    VARCHAR instrument_id FK \"to dim_instruments\"\n    TIMESTAMP trade_date\n    DECIMAL ret_1d\n    DECIMAL ret_5d\n    DECIMAL ret_21d\n    DECIMAL ret_63d\n    DECIMAL ret_126d\n    MORE more_columns \"17 more in the data dictionary\"\n  }\n  FCT_GTT_TRIGGERS_DAILY {\n    VARCHAR gtt_key PK\n    VARCHAR account_ref FK \"to dim_broker_accounts\"\n    VARCHAR tradingsymbol FK \"to dim_instruments\"\n    VARCHAR exchange_code FK \"to dim_exchanges\"\n    VARCHAR gtt_id\n    TIMESTAMP snapshot_date\n    DECIMAL last_price\n    BIGINT leg_quantity\n    MORE more_columns \"2 more in the data dictionary\"\n  }\n  FCT_INDEX_DAILY {\n    VARCHAR index_bar_id PK\n    DECIMAL close_level\n  }\n  FCT_MARKET_MOVERS_DAILY {\n    VARCHAR mover_id PK\n    VARCHAR tradingsymbol FK \"to dim_instruments\"\n    VARCHAR instrument_id FK \"to dim_instruments\"\n    VARCHAR exchange_code FK \"to dim_exchanges\"\n    TIMESTAMP snapshot_date\n    DECIMAL last_price\n    BIGINT volume\n    DECIMAL year_high\n    MORE more_columns \"7 more in the data dictionary\"\n  }\n  FCT_MARKET_REGIMES_DAILY {\n    VARCHAR regime_id PK\n  }\n  FCT_MARKET_STATE_DAILY {\n    VARCHAR market_state_id PK\n    TIMESTAMP trade_date\n    DECIMAL close_level\n    VARCHAR index_code\n    DECIMAL vol_21_annualized\n    DECIMAL vol_percentile_1y\n    VARCHAR trend_state\n    VARCHAR volatility_state\n  }\n  FCT_MF_HOLDINGS_DAILY {\n    VARCHAR holding_id PK\n    VARCHAR account_ref FK \"to dim_broker_accounts\"\n    TIMESTAMP snapshot_date\n    BIGINT units\n    DECIMAL average_price\n    DECIMAL last_price\n    DECIMAL market_value\n    DECIMAL cost_value\n    MORE more_columns \"5 more in the data dictionary\"\n  }\n  FCT_MF_ORDERS {\n    VARCHAR order_key PK\n    VARCHAR account_ref FK \"to dim_broker_accounts\"\n    VARCHAR order_id\n    BIGINT units\n    DECIMAL amount\n    DECIMAL average_price\n    DATE order_date\n    VARCHAR fund\n    MORE more_columns \"3 more in the data dictionary\"\n  }\n  FCT_MF_SIPS_DAILY {\n    VARCHAR sip_key PK\n    VARCHAR account_ref FK \"to dim_broker_accounts\"\n    VARCHAR sip_id\n    TIMESTAMP snapshot_date\n    DECIMAL instalment_amount\n    BIGINT completed_instalments\n    VARCHAR fund\n    VARCHAR status\n    MORE more_columns \"3 more in the data dictionary\"\n  }\n  FCT_MODEL_FORECASTS_DAILY {\n    VARCHAR forecast_id PK\n    DECIMAL prob_up\n  }\n  FCT_PORTFOLIO_HOLDINGS_DAILY {\n    VARCHAR holding_id PK\n    VARCHAR account_ref FK \"to dim_broker_accounts\"\n    VARCHAR tradingsymbol FK \"to dim_instruments\"\n    TIMESTAMP snapshot_date\n    BIGINT quantity\n    DECIMAL average_price\n    DECIMAL last_price\n    DECIMAL market_value\n    MORE more_columns \"7 more in the data dictionary\"\n  }\n  FCT_PORTFOLIO_POSITIONS_DAILY {\n    VARCHAR position_id PK\n    VARCHAR account_ref FK \"to dim_broker_accounts\"\n    TIMESTAMP snapshot_date\n    BIGINT quantity\n    DECIMAL pnl\n    BOOLEAN in_research_universe\n  }\n  FCT_STOCK_FUNDAMENTALS_DAILY {\n    VARCHAR fundamentals_id PK\n    VARCHAR tradingsymbol FK \"to dim_instruments\"\n    VARCHAR instrument_id FK \"to dim_instruments\"\n    TIMESTAMP snapshot_date\n    DECIMAL eps\n    DECIMAL market_cap\n    DECIMAL last_price\n    DECIMAL year_high\n    MORE more_columns \"14 more in the data dictionary\"\n  }\n  FCT_STOCK_NEWS {\n    VARCHAR news_id PK\n    VARCHAR tradingsymbol FK \"to dim_instruments\"\n    VARCHAR instrument_id FK \"to dim_instruments\"\n    TIMESTAMP snapshot_date\n    VARCHAR headline\n    VARCHAR published\n    VARCHAR url\n    VARCHAR news_source\n  }\n  FCT_STRATEGY_LEADERBOARD {\n    VARCHAR strategy_revision_id PK\n    VARCHAR strategy_id FK \"to dim_strategies\"\n    BIGINT revision\n    DECIMAL dev_sharpe\n    DECIMAL deflated_sharpe\n    DECIMAL pbo\n    DECIMAL holdout_sharpe\n    DECIMAL holdout_max_drawdown\n    MORE more_columns \"2 more in the data dictionary\"\n  }\n  FCT_STRATEGY_SIGNALS_DAILY {\n    VARCHAR signal_id PK\n    DECIMAL target_weight\n  }\n  RPT_RESEARCH_FUNNEL {\n    VARCHAR stage PK\n    BIGINT revisions\n    BIGINT passed\n    BIGINT failed\n    BIGINT warned\n  }","technology":"flowchart TB\n  subgraph DEV[\"Developer workstation\"]\n    cc[\"Claude Code session<br/>pf MCP server \u00b7 hooks\"]\n    cli[\"pf CLI \u00b7 uv venv\"]\n    ddev[\"dagster dev<br/>local SQLite instance\"]\n    duck[(\"data/trading_india.duckdb\")]\n  end\n  subgraph STACK[\"pf_stack container\"]\n    ngx[\"nginx :8080\"]\n    dw[\"dagster-webserver :3000<br/>+ dagster-daemon\"]\n    cs[\"code server<br/>trading__trading-india\"]\n  end\n  subgraph DATA[\"Stateful containers\"]\n    pg[(\"Postgres :5432\")]\n  end\n  subgraph CLOUD[\"External services\"]\n    gh[\"GitHub \u00b7 Actions\"]\n    mkt[\"Source APIs\"]\n  end\n  ngx --> dw\n  dw --> cs\n  dw --> pg\n  cs --> duck\n  cs --> mkt\n  ddev --> duck\n  cc --> cli\n  cli --> duck\n  cli --> gh\n"},"focus":null,"layers":{"ctl":"#9F3A38","intermediate":"#2F7D5B","mart":"#243B6B","raw":"#8A6A1C","report":"#3E4A8A","seed":"#6B6F2A","semantic":"#7A3E8E","serve":"#0F766E","source":"#475569","staging":"#1F6F8B","util":"#64748B"},"lineage":{},"measures":{}}</script>
+<script>
+(function () {
+  var P = JSON.parse(document.getElementById("payload").textContent);
+
+  function flash(el, msg) {
+    if (!el) return;
+    el.textContent = msg;
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.textContent = ""; }, 3500);
+  }
+
+  function copyText(text, statusEl, okMsg) {
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      flash(statusEl, ok ? okMsg : "Copying was blocked. Use Show code and copy it by hand.");
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { flash(statusEl, okMsg); }, fallback);
+    } else { fallback(); }
+  }
+
+  function svgToPng(svg) {
+    return new Promise(function (resolve, reject) {
+      var clone = svg.cloneNode(true);
+      var vb = (svg.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
+      var w = vb.length === 4 ? vb[2] : svg.getBoundingClientRect().width;
+      var h = vb.length === 4 ? vb[3] : svg.getBoundingClientRect().height;
+      clone.setAttribute("width", w); clone.setAttribute("height", h);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.style.maxWidth = "none";
+      var data = new XMLSerializer().serializeToString(clone);
+      var img = new Image();
+      img.onload = function () {
+        var scale = 2, c = document.createElement("canvas");
+        c.width = Math.ceil(w * scale); c.height = Math.ceil(h * scale);
+        var ctx = c.getContext("2d");
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.scale(scale, scale); ctx.drawImage(img, 0, 0, w, h);
+        try { c.toBlob(function (b) { b ? resolve(b) : reject(new Error("empty")); }, "image/png"); }
+        catch (e) { reject(e); }
+      };
+      img.onerror = function () { reject(new Error("render")); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(data);
+    });
+  }
+
+  function copyImage(fig, statusEl) {
+    var svg = fig.querySelector(".canvas svg");
+    if (!svg) { flash(statusEl, "The diagram has not rendered yet. Try again in a moment."); return; }
+    if (!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write)) {
+      copyText(new XMLSerializer().serializeToString(svg), statusEl, "This browser cannot copy images, so the SVG code was copied instead. Save it as a .svg file and drag it into Miro.");
+      return;
+    }
+    var item = new ClipboardItem({ "image/png": svgToPng(svg) });
+    navigator.clipboard.write([item]).then(function () {
+      flash(statusEl, "Image copied. Paste it onto the Miro board.");
+    }, function () {
+      copyText(new XMLSerializer().serializeToString(svg), statusEl, "Image copy was blocked, so the SVG code was copied instead. Save it as a .svg file and drag it into Miro.");
+    });
+  }
+
+  document.querySelectorAll("figure.dia").forEach(function (fig) {
+    var key = fig.getAttribute("data-key");
+    var src = P.diagrams[key];
+    var tools = fig.querySelector(".tools");
+    var status = document.createElement("span"); status.className = "status"; status.setAttribute("role", "status");
+    var b1 = document.createElement("button"); b1.type = "button"; b1.className = "primary"; b1.textContent = "Copy for Miro";
+    var b2 = document.createElement("button"); b2.type = "button"; b2.textContent = "Copy image";
+    var b3 = document.createElement("button"); b3.type = "button"; b3.textContent = "Show code"; b3.setAttribute("aria-expanded", "false");
+    var box = document.createElement("div"); box.className = "code";
+    var ta = document.createElement("textarea"); ta.readOnly = true; ta.value = src; ta.id = "code-" + key; ta.setAttribute("aria-label", "Mermaid code for " + key);
+    box.appendChild(ta);
+    b1.addEventListener("click", function () { copyText(src, status, "Mermaid copied. Paste it into Miro's diagram-from-code option."); });
+    b2.addEventListener("click", function () { copyImage(fig, status); });
+    b3.addEventListener("click", function () {
+      var open = box.classList.toggle("open");
+      b3.textContent = open ? "Hide code" : "Show code"; b3.setAttribute("aria-expanded", String(open));
+    });
+    tools.append(b1, b2, b3, status);
+    fig.appendChild(box);
+  });
+
+  function reEsc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function kindOf(expr, parent, col) {
+    var bare = expr.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+    var re = new RegExp('^(?:[\\w"]+\\.)?"?' + reEsc(parent) + '"?(?:\\s+AS\\s+"?' + reEsc(col) + '"?)?$', "i");
+    return re.test(bare) ? "direct" : "derived";
+  }
+  function lineageRows() {
+    var rows = [["Layer", "Model", "Column", "Parent model", "Parent column", "Kind", "Expression"]];
+    Object.keys(P.lineage).sort().forEach(function (m) {
+      var x = P.lineage[m];
+      Object.keys(x.cols).forEach(function (c) {
+        var parents = x.cols[c][0], expr = x.cols[c][1] || "";
+        if (!parents.length) rows.push([x.layer, m, c, "", "", "literal or generated", expr]);
+        parents.forEach(function (p) {
+          rows.push([x.layer, m, c, p[0], p[1], kindOf(expr, p[1], c), expr]);
+        });
+      });
+    });
+    return rows;
+  }
+  function tableText(key) {
+    if (key === "lineage") return lineageRows().map(function (r) { return r.join("\t"); }).join("\n");
+    var t = document.querySelector('[data-table="' + key + '"] table');
+    if (!t) return "";
+    return Array.prototype.map.call(t.rows, function (tr) {
+      return Array.prototype.map.call(tr.cells, function (td) { return td.textContent.replace(/[\t\n]+/g, " ").trim(); }).join("\t");
+    }).join("\n");
+  }
+  document.querySelectorAll("[data-copy-table]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var status = btn.parentNode.querySelector(".status");
+      copyText(tableText(btn.getAttribute("data-copy-table")), status, "Copied. Paste onto the Miro board to make a table.");
+    });
+  });
+
+  document.querySelectorAll("[data-filter]").forEach(function (input) {
+    var box = input.closest(".tablebox");
+    var trs = Array.prototype.slice.call(box.querySelectorAll("tbody tr"));
+    input.addEventListener("input", function () {
+      var q = input.value.trim().toLowerCase();
+      trs.forEach(function (r) { r.hidden = q && r.textContent.toLowerCase().indexOf(q) === -1; });
+    });
+  });
+
+  // Full lineage table, built when first opened
+  var det = document.querySelector('[data-table="lineage"] details');
+  if (det)
+  det.addEventListener("toggle", function () {
+    var host = document.getElementById("lineage-table");
+    if (!det.open || host.firstChild) return;
+    var lines = lineageRows();
+    var t = document.createElement("table");
+    var head = "<thead><tr>" + lines[0].map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr></thead>";
+    var body = lines.slice(1).map(function (l) {
+      return "<tr>" + l.map(function (v, i) { return "<td>" + (i === 6 ? "<code>" + esc(v) + "</code>" : esc(v)) + "</td>"; }).join("") + "</tr>";
+    }).join("");
+    t.innerHTML = head + "<tbody>" + body + "</tbody>";
+    host.appendChild(t);
+  });
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  // Lineage explorer
+  var L = P.lineage;
+  var LAYERS = ["raw", "seed", "staging", "intermediate", "mart", "report", "util"];
+  function layerGuess(m) {
+    if (L[m]) return L[m].layer;
+    if (m.indexOf("seed.") === 0) return "seed";
+    if (/^(mcx|yahoo_finance|gold_api)\./.test(m)) return "raw";
+    if (m.indexOf("stg_") === 0) return "staging";
+    if (m.indexOf("int_") === 0) return "intermediate";
+    if (m.indexOf("rpt_") === 0) return "report";
+    if (m.indexOf("fct_") === 0 || m.indexOf("dim_") === 0) return "mart";
+    return "util";
+  }
+  var down = {};
+  Object.keys(L).forEach(function (m) {
+    Object.keys(L[m].cols).forEach(function (c) {
+      L[m].cols[c][0].forEach(function (p) {
+        var k = p[0] + "." + p[1];
+        (down[k] = down[k] || []).push([m, c]);
+      });
+    });
+  });
+  var models = Object.keys(L).sort(function (a, b) {
+    return LAYERS.indexOf(layerGuess(b)) - LAYERS.indexOf(layerGuess(a)) || a.localeCompare(b);
+  });
+  var selM = document.getElementById("ex-model"), selC = document.getElementById("ex-col");
+  if (!models.length || !selM) return;
+  models.forEach(function (m) { var o = document.createElement("option"); o.value = m; o.textContent = m; selM.appendChild(o); });
+  function fillCols(m, pick) {
+    selC.innerHTML = "";
+    Object.keys(L[m].cols).forEach(function (c) { var o = document.createElement("option"); o.value = c; o.textContent = c; selC.appendChild(o); });
+    if (pick && L[m].cols[pick]) selC.value = pick;
+  }
+  function traceUp(m, c) {
+    var seen = {}, levels = [], frontier = [[m, c]], depth = 0;
+    seen[m + "." + c] = true;
+    while (frontier.length && depth < 20) {
+      var next = [];
+      frontier.forEach(function (mc) {
+        var x = L[mc[0]] && L[mc[0]].cols[mc[1]];
+        (x ? x[0] : []).forEach(function (p) {
+          var k = p[0] + "." + p[1];
+          if (!seen[k]) { seen[k] = true; next.push(p); }
+        });
+      });
+      if (next.length) levels.push(next);
+      frontier = next; depth++;
+    }
+    return levels;
+  }
+  function chip(m, c) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip l-" + layerGuess(m);
+    b.innerHTML = "<small>" + esc(m) + ".</small>" + esc(c);
+    b.title = "Show lineage for " + m + "." + c;
+    b.addEventListener("click", function () { if (L[m]) { selM.value = m; fillCols(m, c); render(); } });
+    return b;
+  }
+  function currentEdges() {
+    var m = selM.value, c = selC.value, edges = [], seen = {}, stack = [[m, c]];
+    while (stack.length) {
+      var mc = stack.pop(), k = mc[0] + "." + mc[1];
+      if (seen[k]) continue; seen[k] = true;
+      var x = L[mc[0]] && L[mc[0]].cols[mc[1]];
+      (x ? x[0] : []).forEach(function (p) { edges.push([p[0], p[1], mc[0], mc[1], x[1]]); stack.push(p); });
+    }
+    return edges;
+  }
+  function mid(s) { return s.replace(/[^A-Za-z0-9_]/g, "_"); }
+  function traceMermaid() {
+    var edges = currentEdges(), byModel = {};
+    function add(m, c) { (byModel[m] = byModel[m] || {})[c] = true; }
+    add(selM.value, selC.value);
+    edges.forEach(function (e) { add(e[0], e[1]); add(e[2], e[3]); });
+    var out = ["flowchart LR"];
+    Object.keys(byModel).sort(function (a, b) { return LAYERS.indexOf(layerGuess(a)) - LAYERS.indexOf(layerGuess(b)); }).forEach(function (m) {
+      out.push("  subgraph " + mid("g_" + m) + '["' + m + '"]');
+      Object.keys(byModel[m]).forEach(function (c) { out.push("    " + mid(m + "__" + c) + '["' + c + '"]:::' + layerGuess(m)); });
+      out.push("  end");
+    });
+    edges.forEach(function (e) { out.push("  " + mid(e[0] + "__" + e[1]) + " --> " + mid(e[2] + "__" + e[3])); });
+    ["raw", "seed", "staging", "intermediate", "mart", "report", "util"].forEach(function (k) { out.push("  classDef " + k + " fill:" + P.layers[k] + ",stroke:" + P.layers[k] + ",color:#ffffff"); });
+    return out.join("\n");
+  }
+  function render() {
+    var m = selM.value, c = selC.value, x = L[m].cols[c];
+    document.getElementById("ex-expr").textContent = m + "." + c + "  =  " + (x[1] || "(column passed through)");
+    var up = document.getElementById("ex-up"); up.innerHTML = "";
+    var levels = traceUp(m, c);
+    if (!levels.length) {
+      var p = document.createElement("p"); p.textContent = "No upstream column: a literal, a generated value or a raw source column."; up.appendChild(p);
+    }
+    levels.forEach(function (lv, i) {
+      var row = document.createElement("div"); row.className = "hop";
+      var lab = document.createElement("div"); lab.className = "lvl"; lab.textContent = i === 0 ? "direct parents" : i + 1 + " hops up";
+      var chips = document.createElement("div"); chips.className = "chips";
+      lv.forEach(function (p) { chips.appendChild(chip(p[0], p[1])); });
+      row.append(lab, chips); up.appendChild(row);
+    });
+    var dn = document.getElementById("ex-down"); dn.innerHTML = "";
+    var kids = down[m + "." + c] || [], meas = P.measures[m + "." + c] || [];
+    var row = document.createElement("div"); row.className = "hop";
+    var lab = document.createElement("div"); lab.className = "lvl"; lab.textContent = "read by";
+    var chips = document.createElement("div"); chips.className = "chips";
+    kids.forEach(function (k) { chips.appendChild(chip(k[0], k[1])); });
+    meas.forEach(function (ms) { var s = document.createElement("span"); s.className = "chip l-semantic"; s.innerHTML = "<small>metric ·</small>" + esc(ms); chips.appendChild(s); });
+    if (!kids.length && !meas.length) { var n = document.createElement("span"); n.textContent = "Nothing downstream in the dbt project. Report pages may still read it."; n.style.color = "var(--muted)"; chips.appendChild(n); }
+    row.append(lab, chips); dn.appendChild(row);
+  }
+  selM.addEventListener("change", function () { fillCols(selM.value); render(); });
+  selC.addEventListener("change", render);
+  document.getElementById("ex-copy-mmd").addEventListener("click", function () {
+    copyText(traceMermaid(), document.getElementById("ex-status"), "Mermaid for this trace copied.");
+  });
+  document.getElementById("ex-copy-tsv").addEventListener("click", function () {
+    var rows = [["Parent model", "Parent column", "Model", "Column", "Expression"].join("\t")];
+    currentEdges().forEach(function (e) { rows.push(e.map(function (v) { return String(v).replace(/\t|\n/g, " "); }).join("\t")); });
+    copyText(rows.join("\n"), document.getElementById("ex-status"), "Trace copied as a table.");
+  });
+  var start = P.focus && L[P.focus[0]] ? P.focus : [models[0], null];
+  selM.value = start[0]; fillCols(start[0], start[1]); render();
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>if (window.mermaid) { mermaid.initialize({ startOnLoad: true }); }</script>
+</body>
+</html>
