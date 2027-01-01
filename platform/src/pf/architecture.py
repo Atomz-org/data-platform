@@ -456,6 +456,23 @@ CORE: tuple[Feature, ...] = (
         optional=True,
         made_by="written by hand",
     ),
+    # A project's data-science module turns its own data and documents into
+    # answers: models, retrieval, a RAG over its research record. Its code sits in
+    # `data-science/src/`, and the upstreams it reads are pinned clones under
+    # `data-science/vendor/`, untracked and so never counted. Optional, because most
+    # projects have none; claimed here, because the one that does would otherwise
+    # report the directory as unmapped and fail `pf arch --check`.
+    Feature(
+        "data_science",
+        "data science",
+        "delivery",
+        "models, retrieval and RAG over the project's own data and documents, beside the upstreams they read",
+        # Counted by module; the segment claims the rest of `data-science/` (its
+        # manifest, evaluation sets, tests) without a count of its own.
+        ("data-science/src/*/**/*.py",),
+        optional=True,
+        made_by="written by hand",
+    ),
     # ------------------------------------------------------------ operate --
     Feature(
         "dagster",
