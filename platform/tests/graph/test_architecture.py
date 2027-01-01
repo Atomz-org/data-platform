@@ -274,6 +274,73 @@ def test_a_requirement_the_project_was_built_from_is_claimed(tmp_path: Path) -> 
     assert "requirements" not in {g.feature.key for g in a.gaps}
 
 
+def test_a_research_project_claims_its_record_and_configuration(tmp_path: Path) -> None:
+    """A project with a research loop keeps `research/<mode>/` (an append-only
+    ledger, the hold-out it sealed, the results it landed) and `config/` (the
+    cost model and limits its own code reads). Unclaimed, both fail
+    `pf arch --check` on the first such project, which is how
+    trading/trading-india first reported them."""
+    root = _bare(tmp_path)
+    pdir = root / "groups" / "demo" / "projects" / "demo-us"
+    mode = pdir / "research" / "synthetic"
+    mode.mkdir(parents=True)
+    (mode / "ledger.jsonl").write_text("{}\n")
+    (mode / "holdout.yaml").write_text("sealed_from: 2024-01-01\n")
+    (pdir / "research" / "leads").mkdir()
+    (pdir / "research" / "leads" / "README.md").write_text("x\n")
+    (pdir / "config").mkdir()
+    (pdir / "config" / "costs.yaml").write_text("bps: 10\n")
+
+    a = arch.gather(root, "demo", "demo-us")
+
+    assert not a.unmapped, a.unmapped
+    found = {p.feature.key: p for p in a.found}
+    # Counted by ledger: one data mode here, however many files sit beside it.
+    assert found["research"].present and found["research"].count == 1
+    assert found["config"].present
+    assert {"research", "config"}.isdisjoint({g.feature.key for g in a.gaps})
+
+
+def test_a_project_without_a_research_loop_reports_both_as_optional(tmp_path: Path) -> None:
+    """Most projects run no research loop and read every setting from dbt and
+    dlt. Their maps show both rows as optional, never as a gap to fix."""
+    a = arch.gather(_bare(tmp_path), "demo", "demo-us")
+
+    found = {p.feature.key: p for p in a.found}
+    assert found["research"].state == "optional"
+    assert found["config"].state == "optional"
+
+
+def test_a_data_science_module_is_claimed_and_counted_by_module(tmp_path: Path) -> None:
+    """A project's `data-science/` holds its models and RAG code under `src/`, a
+    manifest and evaluation sets beside them, and pinned upstream clones under
+    `vendor/`. Unclaimed, the directory fails `pf arch --check`, which is how
+    trading/trading-india first reported it."""
+    root = _bare(tmp_path)
+    pdir = root / "groups" / "demo" / "projects" / "demo-us"
+    pkg = pdir / "data-science" / "src" / "demo_us_ds" / "rag"
+    pkg.mkdir(parents=True)
+    (pkg.parent / "__init__.py").write_text("")
+    (pkg / "retrieve.py").write_text("x = 1\n")
+    (pdir / "data-science" / "module.yaml").write_text("name: data-science\n")
+    (pdir / "data-science" / "evals").mkdir()
+    (pdir / "data-science" / "evals" / "golden.yaml").write_text("cases: []\n")
+
+    a = arch.gather(root, "demo", "demo-us")
+
+    assert not a.unmapped, a.unmapped
+    found = {p.feature.key: p for p in a.found}
+    # Two Python modules; the manifest and the evaluation set sit in the segment uncounted.
+    assert found["data_science"].present and found["data_science"].count == 2
+    assert "data_science" not in {g.feature.key for g in a.gaps}
+
+
+def test_a_project_without_a_data_science_module_reports_it_as_optional(tmp_path: Path) -> None:
+    a = arch.gather(_bare(tmp_path), "demo", "demo-us")
+
+    assert {p.feature.key: p for p in a.found}["data_science"].state == "optional"
+
+
 def test_every_feature_declares_where_it_comes_from() -> None:
     for f in arch.features():
         assert f.made_by, f"{f.key}: an absent row has to name its fix"
